@@ -1,0 +1,84 @@
+---
+title: "Masking and Excluding Sensitive User Data in Mixpanel"
+sidebarTitle: "Data Masking"
+description: "Prevent sensitive data from reaching Mixpanel using property blacklists, IP address controls, session replay masking, and autocapture text suppression."
+---
+
+Mixpanel's SDK gives you multiple independent layers of data masking so you can ensure sensitive information never leaves the browser. You can block specific event properties at the SDK level, suppress IP address collection, mask elements in session replay, and prevent autocapture from recording visible text — all without modifying your backend or your event schema.
+
+## Block Specific Properties
+
+Use `property_blacklist` to specify a list of property names that the SDK will silently drop before sending any event to Mixpanel. This applies globally to every event fired by the SDK:
+
+```js
+mixpanel.init('TOKEN', {
+  property_blacklist: ['$email', 'ssn', 'credit_card'],
+});
+```
+
+<Tip>
+  Combine `property_blacklist` with your consent management workflow for defense in depth — even if a developer accidentally passes a sensitive field to `track()`, it will never reach Mixpanel's servers.
+</Tip>
+
+## Disable IP Address Collection
+
+By default, Mixpanel records the IP address of the device sending events and uses it to derive geolocation data. Set `ip: false` to prevent the IP address from being transmitted:
+
+```js
+mixpanel.init('TOKEN', {
+  ip: false, // don't send IP address with events
+});
+```
+
+<Note>
+  Disabling IP collection also disables automatic geolocation enrichment. Properties such as `$city`, `$region`, and `$country_code` will not be set on events when `ip` is `false`.
+</Note>
+
+## Session Replay Masking
+
+Mixpanel's session replay feature is privacy-first by default:
+
+- **All text is masked** in replay recordings unless you explicitly unmask it.
+- Add the `mp-block` CSS class to any element to prevent it from appearing in replays entirely — the element will be replaced with a placeholder.
+- Use the `record_block_selector` configuration option to block elements by CSS selector without modifying your markup:
+
+```js
+mixpanel.init('TOKEN', {
+  record_block_selector: '.sensitive-form, #payment-widget',
+});
+```
+
+<Warning>
+  Always verify your masking configuration in a staging environment before deploying to production. Use Mixpanel's replay viewer to confirm that sensitive elements are fully obscured.
+</Warning>
+
+## Autocapture Text Masking
+
+When you use Mixpanel Autocapture, visible element text is not captured by default. You have two additional controls for fine-grained text masking:
+
+<CodeGroup>
+```html CSS Class
+<!-- Never capture text from this element -->
+<span class="mp-sensitive">John Doe</span>
+```
+
+```js SDK Config
+// Globally disable text capture for all autocaptured events
+mixpanel.init('TOKEN', {
+  autocapture: {
+    capture_text_content: false, // this is already the default
+  },
+});
+```
+</CodeGroup>
+
+| Mechanism | Effect |
+|---|---|
+| `mp-sensitive` CSS class | Suppresses text capture for that element only, regardless of global setting |
+| `capture_text_content: false` | Suppresses text capture globally for all autocaptured click events |
+
+## Password Input Protection
+
+<Info>
+  Mixpanel never stores raw passwords. The SDK automatically excludes all `<input type="password">` fields from autocapture and session replay. You do not need to add `mp-sensitive` or `mp-block` to password inputs.
+</Info>

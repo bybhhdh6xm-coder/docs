@@ -1,0 +1,142 @@
+---
+title: "Mixpanel SDK Hooks: Before-Send and Register Hooks"
+sidebarTitle: "Hooks"
+description: "Use mixpanel.add_hook() to intercept events before they are sent, modify properties, or suppress specific events based on custom logic."
+---
+
+Hooks let you transform or filter data at send time without scattering conditional logic across your codebase. You register a callback once, and the SDK calls it automatically before every matching operation. Return a modified argument list to change what gets sent, or return `null` to suppress the operation entirely.
+
+## Available Hook Names
+
+Each hook fires at a specific point in the data pipeline:
+
+| Hook name | Fires before... |
+|---|---|
+| `before_track` | Each `track()` call |
+| `before_send_events` | Flushing the events batch to the API |
+| `before_send_people` | Flushing people profile updates |
+| `before_send_groups` | Flushing group profile updates |
+| `before_register` | Each `register()` call |
+| `before_register_once` | Each `register_once()` call |
+| `before_unregister` | Each `unregister()` call |
+| `before_identify` | Each `identify()` call |
+
+## add_hook(hook_name, fn)
+
+Registers a callback function on the named hook. You can register multiple callbacks on the same hook — they execute in registration order.
+
+<ParamField path="hook_name" type="string" required>
+  One of the hook name strings listed in the table above.
+</ParamField>
+
+<ParamField path="fn" type="function" required>
+  The callback to invoke. Receives the same arguments as the underlying SDK method. Must return either an array of (optionally modified) arguments to continue, or `null` to suppress the operation.
+</ParamField>
+
+### before_track — Modify or Suppress Events
+
+Use `before_track` to inspect or alter every tracked event before it enters the queue. Return `[event_name, properties]` to pass the event through (with any modifications you choose), or return `null` to drop it entirely.
+
+```js
+mixpanel.add_hook('before_track', (event_name, properties) => {
+  // Return null to suppress the event
+  if (event_name === 'Internal Debug Event') return null;
+
+  // Return [event_name, properties] to pass through (optionally modified)
+  return [event_name, { ...properties, app_version: '3.0.0' }];
+});
+```
+
+<Tip>
+  Use `before_track` to stamp every event with a Git SHA or build number automatically. Add `git_sha: process.env.REACT_APP_GIT_SHA` to the properties object inside the hook so you never have to remember to include it at each call site.
+</Tip>
+
+### before_send_events — Modify the Full Batch Payload
+
+`before_send_events` gives you access to the fully assembled event data object just before it is sent to the API. The callback receives a single `data` argument representing the serialized event payload. Return `[data]` to pass it through (optionally modified), or return `null` to drop it from the batch.
+
+```js
+mixpanel.add_hook('before_send_events', (data) => {
+  // Return null to drop this item from the batch
+  if (data.event === 'Sensitive Event') return null;
+
+  // Return [data] to pass through
+  return [data];
+});
+```
+
+<Note>
+  The `before_send_*` hooks receive the serialized payload object, not the original `track()` arguments. Use `before_track` when you want to work with the event name and properties directly, and `before_send_*` when you need to inspect or modify the final wire format.
+</Note>
+
+### before_register — Modify Super Properties
+
+Use `before_register` to intercept super property registration. Return `[properties]` to pass through, or `null` to cancel the `register()` call.
+
+```js
+mixpanel.add_hook('before_register', (properties) => {
+  // Strip any property whose key begins with an underscore
+  const cleaned = Object.fromEntries(
+    Object.entries(properties).filter(([k]) => !k.startsWith('_'))
+  );
+  return [cleaned];
+});
+```
+
+### before_identify — Intercept Identity Calls
+
+Use `before_identify` to validate or transform the distinct ID before it is applied. Return `[distinct_id]` to continue, or `null` to cancel the `identify()` call.
+
+```js
+mixpanel.add_hook('before_identify', (distinct_id) => {
+  if (!distinct_id || distinct_id === 'undefined') return null;
+  return [distinct_id.toLowerCase().trim()];
+});
+```
+
+## remove_hook(hook_name, fn)
+
+Removes a previously registered hook callback. You must pass the exact same function reference that you passed to `add_hook()`.
+
+<ParamField path="hook_name" type="string" required>
+  The hook name from which to remove the callback.
+</ParamField>
+
+<ParamField path="fn" type="function" required>
+  The exact function reference that was originally registered.
+</ParamField>
+
+```js
+const myHook = (name, props) => [name, props];
+mixpanel.add_hook('before_track', myHook);
+
+// Later, when the hook is no longer needed...
+mixpanel.remove_hook('before_track', myHook);
+```
+
+<Warning>
+  Anonymous arrow functions cannot be removed because you cannot hold a reference to them. Always assign your hook callback to a named variable if you intend to remove it later.
+</Warning>
+
+## Hook Return Value Contract
+
+Every hook callback must follow one rule: **return an array of updated arguments, or return `null`**.
+
+| Hook | Expected return to pass through | Return `null` to... |
+|---|---|---|
+| `before_track` | `[event_name, properties]` | Suppress the event entirely |
+| `before_send_events` | `[data]` | Drop this item from the outgoing batch |
+| `before_send_people` | `[data]` | Drop this profile update from the batch |
+| `before_send_groups` | `[data]` | Drop this group update from the batch |
+| `before_register` | `[properties]` | Cancel the `register()` call |
+| `before_register_once` | `[properties]` | Cancel the `register_once()` call |
+| `before_unregister` | `[property]` | Cancel the `unregister()` call |
+| `before_identify` | `[distinct_id]` | Cancel the `identify()` call |
+
+| Return value | Effect |
+|---|---|
+| `[...args]` | The operation continues with the returned arguments |
+| `null` | The operation is suppressed; nothing is sent or stored |
+| `undefined` / no return | Treated as `null` — the operation is suppressed |
+
+If you return a modified array, the values you provide replace the originals for all downstream processing, including any other hooks registered on the same event.

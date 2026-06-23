@@ -1,0 +1,87 @@
+---
+title: "Initialize the Mixpanel JavaScript SDK — mixpanel.init()"
+sidebarTitle: "Initialization"
+description: "Reference for mixpanel.init(). Set your project token, configure persistence, debug mode, proxy endpoint, and all other SDK options at application startup."
+---
+
+`mixpanel.init()` is the first method you must call before using any other part of the Mixpanel SDK. Call it once — typically at the top level of your application — and pass your project token along with any configuration options you need. Every subsequent call to `track()`, `identify()`, or any other SDK method depends on a successful initialization.
+
+## Signature
+
+```ts
+mixpanel.init(token: string, config?: object, name?: string): MixpanelLib
+```
+
+## Parameters
+
+<ParamField path="token" type="string" required>
+  Your Mixpanel project token. You can find this in **Project Settings → Access Keys** inside the Mixpanel dashboard.
+</ParamField>
+
+<ParamField path="config" type="object">
+  An optional configuration object that controls SDK behavior. All keys are optional — any key you omit falls back to its default value. See the [full config reference](/sdk/config-reference) for every available option.
+</ParamField>
+
+<ParamField path="name" type="string">
+  An optional library name used when you need to run multiple Mixpanel instances on the same page. When provided, the initialized instance is accessible at `mixpanel[name]` instead of the default `mixpanel` object.
+</ParamField>
+
+## Basic initialization
+
+Import the SDK and call `init()` as early as possible in your application's lifecycle — ideally in your root entry file before any components mount or any routes resolve.
+
+```js
+import mixpanel from 'mixpanel-browser';
+
+mixpanel.init('YOUR_TOKEN', {
+  debug: false,
+  track_pageview: true,
+  persistence: 'localStorage',
+  api_host: 'https://api-js.mixpanel.com',
+  batch_requests: true,
+  batch_flush_interval_ms: 5000,
+});
+```
+
+<Note>
+  Replace `'YOUR_TOKEN'` with the actual project token from your Mixpanel dashboard. Never hard-code production tokens in public repositories — use environment variables instead (e.g., `process.env.NEXT_PUBLIC_MIXPANEL_TOKEN`).
+</Note>
+
+## Common config options
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `debug` | `boolean` | `false` | Logs every SDK call to the browser console. Useful during development. |
+| `track_pageview` | `boolean \| string` | `false` | Automatically fire a `$mp_web_page_view` event. Set to `"url-with-path"` or `"full-url"` for more granular control. |
+| `persistence` | `string` | `"cookie"` | Storage mechanism for the SDK's local state. Choose `"localStorage"`, `"cookie"`, or `"none"`. |
+| `api_host` | `string` | `"https://api-js.mixpanel.com"` | The ingestion endpoint. Override this when routing events through a proxy. |
+| `batch_requests` | `boolean` | `true` | Groups multiple events into a single HTTP request to reduce network overhead. |
+| `batch_flush_interval_ms` | `number` | `5000` | How often (in milliseconds) the SDK flushes the event queue when `batch_requests` is enabled. |
+| `ignore_dnt` | `boolean` | `false` | When `true`, tracks users even if they have enabled the browser's Do Not Track setting. |
+| `cross_subdomain_cookie` | `boolean` | `true` | Shares the identity cookie across subdomains of the same root domain. |
+
+<Tip>
+  During local development, set `debug: true` to see every event and property logged in real time. Remove it (or set it to `false`) before deploying to production.
+</Tip>
+
+## Multiple instances
+
+If you need to send data to two different Mixpanel projects from the same page — for example, a shared component library that reports to its own project alongside your main product — pass a unique `name` string as the third argument to each `init()` call.
+
+```js
+mixpanel.init('TOKEN_A', {}, 'projectA');
+mixpanel.init('TOKEN_B', {}, 'projectB');
+
+mixpanel.projectA.track('Event A');
+mixpanel.projectB.track('Event B');
+```
+
+<Info>
+  The default (unnamed) instance is still available at `mixpanel` after you add named instances. Named instances are completely independent — they maintain separate identity state, super properties, and event queues.
+</Info>
+
+## Next steps
+
+- See the [full config reference](/sdk/config-reference) for every supported option, its type, default value, and description.
+- Once initialized, use [`mixpanel.track()`](/sdk/track) to send your first event.
+- Use [`mixpanel.identify()`](/sdk/identify) to associate events with a known user after they log in.

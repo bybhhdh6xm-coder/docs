@@ -1,0 +1,157 @@
+---
+title: "mixpanel.track() — JavaScript Event Tracking Reference"
+sidebarTitle: "track()"
+description: "Full reference for mixpanel.track(), time_event(), track_pageview(), track_links(), and track_forms() — Mixpanel's core event tracking methods."
+---
+
+Tracking methods are the core of Mixpanel's SDK. Every interaction you want to measure — a button click, a purchase, a page view, a form submission — flows through one of these methods. Each call sends a named event to Mixpanel along with whatever properties you attach, giving you the raw data you need to build funnels, retention charts, and custom reports.
+
+## mixpanel.track()
+
+`track()` is the fundamental building block. Call it whenever something meaningful happens in your application and pass a descriptive event name along with any properties that add context.
+
+### Signature
+
+```ts
+mixpanel.track(event_name: string, properties?: object, options?: object): void
+```
+
+### Parameters
+
+<ParamField path="event_name" type="string" required>
+  The name of the event. Use a consistent naming convention (e.g., `"Noun Verbed"`) to keep your event list readable. Event names are case-sensitive.
+</ParamField>
+
+<ParamField path="properties" type="object">
+  An optional flat object of key-value pairs that describe the event. Values can be strings, numbers, booleans, dates, or arrays.
+</ParamField>
+
+<ParamField path="options" type="object">
+  An optional object with a single supported key:
+  - **`send_immediately`** (`boolean`) — When `true`, bypasses batching and sends the event to the Mixpanel API immediately.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.track('Purchase', {
+  product_id: 'sku_123',
+  price: 29.99,
+  currency: 'USD',
+});
+```
+
+<Tip>
+  Keep event names concise and action-oriented. Prefer `"Plan Upgraded"` over `"user_upgraded_their_subscription_plan"`. A consistent naming scheme makes it much easier to explore data in the Mixpanel UI.
+</Tip>
+
+---
+
+## mixpanel.track_pageview()
+
+`track_pageview()` fires a single `$mp_web_page_view` event for the current page. You can also enable automatic page view tracking globally by setting `track_pageview: true` in your `init()` config — but calling this method directly gives you more control over when and how page views are recorded, which is useful in single-page applications.
+
+### Signature
+
+```ts
+mixpanel.track_pageview(properties?: object): void
+```
+
+### Example
+
+```js
+mixpanel.track_pageview({ page_category: 'product' });
+```
+
+<Note>
+  In SPAs (React, Vue, Angular), the browser doesn't fire a full page load on route changes. Call `track_pageview()` inside your router's navigation handler to capture every virtual page view accurately.
+</Note>
+
+---
+
+## mixpanel.time_event()
+
+`time_event()` starts an invisible timer for a named event. When you later call `track()` with the same event name, Mixpanel automatically attaches a `$duration` property (in seconds) representing the elapsed time. This is ideal for measuring how long a user spends on a task — watching a video, completing a checkout flow, or reading an article.
+
+### Signature
+
+```ts
+mixpanel.time_event(event_name: string): void
+```
+
+### Example
+
+```js
+mixpanel.time_event('Video Watched');
+
+// ... user watches video ...
+
+mixpanel.track('Video Watched', { video_id: 'v1' }); // adds $duration automatically
+```
+
+<Info>
+  The timer is stored in memory. If the user refreshes the page before `track()` is called, the timer resets and `$duration` will not be present on the event.
+</Info>
+
+---
+
+## mixpanel.track_links()
+
+`track_links()` attaches a tracking handler to every `<a>` element that matches a CSS selector. When a user clicks one of those links, Mixpanel fires the specified event before the browser navigates away — ensuring the event is captured even when the destination is an external page.
+
+### Signature
+
+```ts
+mixpanel.track_links(selector: string, event_name: string, properties?: object | Function): void
+```
+
+### Example
+
+```js
+mixpanel.track_links('a.cta', 'CTA Clicked', { location: 'hero' });
+```
+
+<Tip>
+  You can pass a function as the `properties` argument to compute dynamic properties at click time. The function receives the clicked DOM element as its argument and should return a plain object.
+</Tip>
+
+---
+
+## mixpanel.track_forms()
+
+`track_forms()` attaches a submit handler to every `<form>` element that matches a CSS selector. When the user submits the form, Mixpanel fires the event and then allows the default form submission to proceed.
+
+### Signature
+
+```ts
+mixpanel.track_forms(selector: string, event_name: string, properties?: object | Function): void
+```
+
+### Example
+
+```js
+mixpanel.track_forms('#contact-form', 'Contact Form Submitted');
+```
+
+<Note>
+  Call `track_links()` and `track_forms()` after the DOM has fully loaded (e.g., inside a `DOMContentLoaded` listener or after your framework has mounted) so the selector finds existing elements.
+</Note>
+
+---
+
+## Automatically set properties
+
+Mixpanel enriches every event with a set of reserved properties that the SDK populates automatically. You do not need to pass these yourself — and you should avoid overwriting them, as doing so can break built-in reports.
+
+| Property | Description |
+|---|---|
+| `$os` | Operating system (e.g., `"Windows"`, `"macOS"`, `"iOS"`) |
+| `$browser` | Browser name (e.g., `"Chrome"`, `"Firefox"`) |
+| `$browser_version` | Browser version number |
+| `$screen_height` | Screen height in pixels |
+| `$screen_width` | Screen width in pixels |
+| `$current_url` | Full URL of the current page at the time of the event |
+| `$lib_version` | Version of the Mixpanel JS SDK |
+| `time` | Unix timestamp (seconds) when the event occurred |
+| `distinct_id` | The identifier of the user who triggered the event |
+| `$insert_id` | A unique ID used for server-side deduplication |

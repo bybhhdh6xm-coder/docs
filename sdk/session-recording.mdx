@@ -1,0 +1,109 @@
+---
+title: "Mixpanel Session Recording: Start, Stop, and Replay API"
+sidebarTitle: "Session Recording"
+description: "API reference for Mixpanel session recording — start, stop, pause, resume, get replay URLs, and attach recording properties to your tracked events."
+---
+
+Session recording methods give you programmatic control over when recordings start and stop, how you retrieve replay URLs, and how you attach replay context to the events you track. Use these methods to record only the user journeys that matter most instead of relying solely on the `record_sessions_percent` sampling configuration.
+
+## start_session_recording()
+
+Starts a new session recording for the current user. Returns a `Promise` that resolves once the recording infrastructure is initialized. Call this after a meaningful user action — for example, when a user begins a checkout flow — to ensure only high-value sessions are captured.
+
+```js
+await mixpanel.start_session_recording();
+console.log('Recording started');
+```
+
+<Note>
+  Calling `start_session_recording()` while a recording is already active has no effect. Use `is_recording_heatmap_data()` to check the current state first.
+</Note>
+
+## stop_session_recording()
+
+Stops the active recording and flushes the final segment to Mixpanel. Returns a `Promise` that resolves when the recording has been fully uploaded. After this call, no further activity is captured until you call `start_session_recording()` again.
+
+```js
+await mixpanel.stop_session_recording();
+```
+
+## pause_session_recording()
+
+Temporarily pauses the active recording without ending the session. Heatmap and interaction data collection stops immediately. Use this to skip over sensitive screens — for example, a payment form — without losing the surrounding context of the session.
+
+```js
+await mixpanel.pause_session_recording();
+```
+
+## resume_session_recording()
+
+Resumes a previously paused recording and picks up where it left off within the same session. Returns a `Promise` that resolves when recording is active again.
+
+```js
+await mixpanel.resume_session_recording();
+```
+
+## get_session_replay_url()
+
+Returns the direct Mixpanel replay URL for the current session as a `string`, or `null` if no recording is active. The URL is available as soon as a recording has started — you do not need to wait for it to finish uploading.
+
+```js
+const url = mixpanel.get_session_replay_url();
+if (url) {
+  console.log('Replay URL:', url);
+}
+```
+
+<Info>
+  The URL is stable and shareable. Anyone with access to your Mixpanel project can open it directly in the Session Replay viewer.
+</Info>
+
+## get_session_recording_properties()
+
+Returns an object containing `$mp_replay_id` and other recording metadata. Merge this object into any event you track so that the event is automatically linked to its session replay in the Mixpanel UI.
+
+```js
+mixpanel.track('Checkout Abandoned', {
+  ...mixpanel.get_session_recording_properties(),
+  cart_total: 89.99,
+});
+// adds $mp_replay_id to the event
+```
+
+<Tip>
+  Attach `get_session_recording_properties()` to every critical event — checkout steps, error states, and support triggers — so your team can jump directly from the event stream to the exact moment in the recording without searching.
+</Tip>
+
+## is_recording_heatmap_data()
+
+Returns `true` if heatmap and interaction data is currently being captured, or `false` otherwise. Use this as a guard before calling start or stop methods.
+
+```js
+if (!mixpanel.is_recording_heatmap_data()) {
+  await mixpanel.start_session_recording();
+}
+```
+
+## get_tab_id()
+
+Returns the tab-scoped session ID as a `string`, or `null` if none is available. Each browser tab maintains its own recording context, so this ID lets you correlate events and replays when a user has your app open across multiple tabs simultaneously.
+
+```js
+const tabId = mixpanel.get_tab_id();
+if (tabId) {
+  mixpanel.register({ mp_tab_id: tabId });
+}
+```
+
+## Method Summary
+
+| Method | Returns | Description |
+|---|---|---|
+| `start_session_recording()` | `Promise` | Start capturing the current session |
+| `stop_session_recording()` | `Promise` | Stop and flush the current session |
+| `pause_session_recording()` | `Promise` | Pause without ending the session |
+| `resume_session_recording()` | `Promise` | Resume a paused session |
+| `get_session_replay_url()` | `string \| null` | Get the shareable replay URL |
+| `get_session_recording_properties()` | `object` | Get properties to attach to tracked events |
+| `is_recording_heatmap_data()` | `boolean` | Check if capture is active |
+| `get_tab_id()` | `string \| null` | Get the tab-scoped session ID |

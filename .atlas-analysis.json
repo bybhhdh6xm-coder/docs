@@ -1,0 +1,154 @@
+{
+  "projectType": "saas",
+  "projectName": "Mixpanel",
+  "projectDescription": "Mixpanel is a product analytics platform that lets you track user events, analyze behavior, run experiments with feature flags, and record sessions — all from a lightweight JavaScript SDK.",
+  "theme": "luma",
+  "primaryColor": "#ef7025",
+  "lightColor": "#eec9bc",
+  "darkColor": "#4fa1ab",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Docs",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Tracking",
+            "pages": [
+              "tracking/events",
+              "tracking/pageviews",
+              "tracking/identity",
+              "tracking/super-properties"
+            ]
+          },
+          {
+            "group": "People & Groups",
+            "pages": [
+              "people/profile-properties",
+              "people/groups"
+            ]
+          },
+          {
+            "group": "Session Replay",
+            "pages": [
+              "session-replay/overview",
+              "session-replay/configuration",
+              "session-replay/privacy"
+            ]
+          },
+          {
+            "group": "Feature Flags",
+            "pages": [
+              "feature-flags/overview",
+              "feature-flags/variants",
+              "feature-flags/context"
+            ]
+          },
+          {
+            "group": "Autocapture",
+            "pages": [
+              "autocapture/overview",
+              "autocapture/configuration"
+            ]
+          },
+          {
+            "group": "Privacy & Compliance",
+            "pages": [
+              "privacy/opt-out",
+              "privacy/data-masking"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "SDK Reference",
+        "groups": [
+          {
+            "group": "JavaScript SDK",
+            "pages": [
+              "sdk/initialization",
+              "sdk/track",
+              "sdk/identify",
+              "sdk/people",
+              "sdk/groups",
+              "sdk/session-recording",
+              "sdk/feature-flags",
+              "sdk/hooks"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "sdk/config-reference",
+              "sdk/batching"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Event tracking with custom properties",
+    "Automatic pageview tracking",
+    "User identity and profile management",
+    "People API for user profile properties",
+    "Groups API for account-level analytics",
+    "Session Replay with privacy masking",
+    "Feature Flags with variant targeting",
+    "Autocapture for clicks, forms, scroll, and rage clicks",
+    "Network and console recording plugins",
+    "GDPR opt-in / opt-out controls",
+    "Request batching and offline queue",
+    "Hooks system for before-send customization",
+    "Cross-origin iframe recording support"
+  ],
+  "publicApiSurface": [
+    "mixpanel.init(token, config)",
+    "mixpanel.track(event, properties)",
+    "mixpanel.track_pageview(properties)",
+    "mixpanel.identify(distinctId)",
+    "mixpanel.alias(alias, distinctId)",
+    "mixpanel.reset()",
+    "mixpanel.register(properties)",
+    "mixpanel.register_once(properties)",
+    "mixpanel.unregister(property)",
+    "mixpanel.get_distinct_id()",
+    "mixpanel.get_property(key)",
+    "mixpanel.people.set(properties)",
+    "mixpanel.people.set_once(properties)",
+    "mixpanel.people.increment(property, value)",
+    "mixpanel.people.append(property, value)",
+    "mixpanel.people.union(property, values)",
+    "mixpanel.people.unset(property)",
+    "mixpanel.people.delete_user()",
+    "mixpanel.set_group(groupKey, groupId)",
+    "mixpanel.add_group(groupKey, groupId)",
+    "mixpanel.remove_group(groupKey, groupId)",
+    "mixpanel.get_group(groupKey, groupId)",
+    "mixpanel.start_session_recording()",
+    "mixpanel.stop_session_recording()",
+    "mixpanel.get_session_replay_url()",
+    "mixpanel.get_session_recording_properties()",
+    "mixpanel.flags.get_variant(flagKey, fallback)",
+    "mixpanel.flags.get_variant_value(flagKey, fallback)",
+    "mixpanel.flags.get_all_variants()",
+    "mixpanel.flags.is_enabled(flagKey, fallback)",
+    "mixpanel.flags.load_flags()",
+    "mixpanel.flags.update_context(properties)",
+    "mixpanel.flags.when_ready()",
+    "mixpanel.opt_in_tracking()",
+    "mixpanel.opt_out_tracking()",
+    "mixpanel.has_opted_out_tracking()",
+    "mixpanel.time_event(event)",
+    "mixpanel.add_hook(hookName, fn)",
+    "mixpanel.track_links(selector, event)",
+    "mixpanel.track_forms(selector, event)"
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "name": "Mixpanel",
+  "theme": "luma",
+  "colors": {
+    "primary": "#ef7025",
+    "light": "#eec9bc",
+    "dark": "#4fa1ab"
+  },
+  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "button",
+      "label": "Go to Mixpanel",
+      "href": "https://mixpanel.com"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Docs",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Tracking",
+            "pages": [
+              "tracking/events",
+              "tracking/pageviews",
+              "tracking/identity",
+              "tracking/super-properties"
+            ]
+          },
+          {
+            "group": "People & Groups",
+            "pages": [
+              "people/profile-properties",
+              "people/groups"
+            ]
+          },
+          {
+            "group": "Session Replay",
+            "pages": [
+              "session-replay/overview",
+              "session-replay/configuration",
+              "session-replay/privacy"
+            ]
+          },
+          {
+            "group": "Feature Flags",
+            "pages": [
+              "feature-flags/overview",
+              "feature-flags/variants",
+              "feature-flags/context"
+            ]
+          },
+          {
+            "group": "Autocapture",
+            "pages": [
+              "autocapture/overview",
+              "autocapture/configuration"
+            ]
+          },
+          {
+            "group": "Privacy & Compliance",
+            "pages": [
+              "privacy/opt-out",
+              "privacy/data-masking"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "SDK Reference",
+        "groups": [
+          {
+            "group": "JavaScript SDK",
+            "pages": [
+              "sdk/initialization",
+              "sdk/track",
+              "sdk/identify",
+              "sdk/people",
+              "sdk/groups",
+              "sdk/session-recording",
+              "sdk/feature-flags",
+              "sdk/hooks"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "sdk/config-reference",
+              "sdk/batching"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

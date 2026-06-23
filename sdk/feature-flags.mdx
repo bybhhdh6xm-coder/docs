@@ -1,0 +1,198 @@
+---
+title: "Mixpanel Feature Flags: SDK Methods and Variant API"
+sidebarTitle: "Feature Flags"
+description: "Full reference for mixpanel.flags — get_variant(), get_all_variants(), is_enabled(), load_flags(), and update_context() API methods."
+---
+
+All feature flag methods live on the `mixpanel.flags` namespace. The namespace is available as soon as you call `mixpanel.init()` with the `flags` option enabled. Most methods come in two flavors: an async version that waits for the latest flag values from the network, and a synchronous `_sync` version that reads from the local cache. Use the async versions when correctness matters most; use the sync versions inside render paths where you cannot `await`.
+
+## are_flags_ready()
+
+Returns `true` if flags have been loaded from the network or restored from persistence and are ready to read synchronously. Check this before calling any `_sync` method to avoid receiving stale fallback values.
+
+```js
+if (mixpanel.flags.are_flags_ready()) {
+  const v = mixpanel.flags.get_variant_value_sync('flag-key', null);
+}
+```
+
+## get_variant()
+
+Returns a `Promise` that resolves to the full `Variant` object for the given flag key. Pass an optional `fallback` variant to receive instead of `undefined` when the flag is not found.
+
+<ParamField path="flag_key" type="string" required>
+  The unique key that identifies the feature flag in your Mixpanel project.
+</ParamField>
+
+<ParamField path="fallback" type="Variant">
+  A fallback `Variant` object returned if the flag key does not exist or flags are not yet loaded.
+</ParamField>
+
+```js
+const variant = await mixpanel.flags.get_variant('checkout-v2', { value: false });
+```
+
+## get_variant_sync()
+
+The synchronous equivalent of `get_variant()`. Reads the flag value directly from the local cache without hitting the network. Returns the cached `Variant` object, or `fallback` if the flag is not present.
+
+```js
+const variant = mixpanel.flags.get_variant_sync('checkout-v2', { value: false });
+```
+
+<Warning>
+  If you call `get_variant_sync()` before flags are ready, you will receive the fallback value. Call `are_flags_ready()` or `await when_ready()` first to ensure the cache is populated.
+</Warning>
+
+## get_variant_value()
+
+Returns a `Promise` that resolves to the raw value of the variant (the `value` field of the `Variant` object). This is a convenience wrapper around `get_variant()` for when you only need the value and not the full variant metadata.
+
+<ParamField path="flag_key" type="string" required>
+  The unique key that identifies the feature flag.
+</ParamField>
+
+<ParamField path="fallback" type="any">
+  A fallback value returned when the flag is not found.
+</ParamField>
+
+```js
+const color = await mixpanel.flags.get_variant_value('button-color', 'blue');
+```
+
+## get_variant_value_sync()
+
+The synchronous equivalent of `get_variant_value()`. Returns the raw value from the local cache.
+
+```js
+const color = mixpanel.flags.get_variant_value_sync('button-color', 'blue');
+```
+
+## get_all_variants()
+
+Returns a `Promise` that resolves to a `Map<string, Variant>` containing every flag your project has defined, keyed by flag key. Use this to bootstrap your application's feature state in a single call.
+
+```js
+const flags = await mixpanel.flags.get_all_variants();
+flags.forEach((variant, key) => {
+  console.log(key, variant.value);
+});
+```
+
+## get_all_variants_sync()
+
+The synchronous equivalent of `get_all_variants()`. Returns the full flag map from the local cache as `Map<string, Variant>`.
+
+```js
+const flags = mixpanel.flags.get_all_variants_sync();
+```
+
+## is_enabled()
+
+Returns a `Promise<boolean>` that resolves to `true` when the flag's value is truthy. This is a convenience method for simple on/off flags where you only need to know whether a feature is active.
+
+<ParamField path="flag_key" type="string" required>
+  The unique key that identifies the feature flag.
+</ParamField>
+
+<ParamField path="fallback" type="boolean">
+  A fallback boolean returned when the flag is not found. Defaults to `false`.
+</ParamField>
+
+```js
+const show = await mixpanel.flags.is_enabled('new-dashboard');
+if (show) {
+  renderNewDashboard();
+}
+```
+
+## is_enabled_sync()
+
+The synchronous equivalent of `is_enabled()`. Reads directly from the local cache.
+
+```js
+const show = mixpanel.flags.is_enabled_sync('new-dashboard');
+```
+
+## load_flags()
+
+Forces a fresh fetch of all flag values from the Mixpanel network, bypassing the cache. Returns a `Promise` that resolves when the update is complete. Use this after a context change — such as a user upgrade — when you need the latest flag assignments immediately.
+
+```js
+await mixpanel.flags.load_flags();
+```
+
+## update_context()
+
+Updates the evaluation context used to resolve flag values and re-evaluates all flags against the new context. Returns a `Promise` that resolves when the update is complete. Pass `{ replace: true }` as the second argument to replace the entire context instead of merging with the existing one.
+
+<ParamField path="properties" type="object" required>
+  Key-value pairs to merge into (or replace) the current flag evaluation context.
+</ParamField>
+
+<ParamField path="options.replace" type="boolean">
+  When `true`, the provided properties replace the entire existing context rather than being merged. Defaults to `false`.
+</ParamField>
+
+```js
+// Merge new properties into the existing context
+await mixpanel.flags.update_context({ plan: 'enterprise' });
+
+// Replace the entire context
+await mixpanel.flags.update_context({ plan: 'enterprise', region: 'us-east' }, { replace: true });
+```
+
+## when_ready()
+
+Returns a `Promise` that resolves once flags have been loaded for the first time — either from the network or from persisted storage. Await this at app startup to ensure all subsequent `_sync` calls return real values rather than fallbacks.
+
+```js
+await mixpanel.flags.when_ready();
+// All sync methods are safe to call from here
+const color = mixpanel.flags.get_variant_value_sync('button-color', 'blue');
+```
+
+## The Variant Type
+
+Every flag method that returns a variant resolves to an object with the following shape:
+
+```ts
+interface Variant {
+  key: string;
+  value: any;
+  experiment_id?: number;
+  is_experiment_active?: boolean;
+  is_qa_tester?: boolean;
+  variant_source: 'network' | 'persistence' | 'fallback';
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `key` | `string` | The flag key |
+| `value` | `any` | The resolved flag value |
+| `experiment_id` | `number?` | The associated experiment ID, if any |
+| `is_experiment_active` | `boolean?` | Whether the linked experiment is currently running |
+| `is_qa_tester` | `boolean?` | Whether the current user is in QA tester mode |
+| `variant_source` | `string` | Where the value came from: live network, cached persistence, or a fallback |
+
+<Info>
+  When `variant_source` is `'fallback'`, the user was not enrolled in any variant for that flag. This can happen when flags are not yet loaded, the flag key does not exist, or the user does not match any targeting rules.
+</Info>
+
+## Method Summary
+
+| Method | Returns | Description |
+|---|---|---|
+| `are_flags_ready()` | `boolean` | Check if the local cache is populated |
+| `get_variant(key, fb?)` | `Promise<Variant>` | Get a full variant object (async) |
+| `get_variant_sync(key, fb?)` | `Variant` | Get a full variant object (sync) |
+| `get_variant_value(key, fb?)` | `Promise<any>` | Get just the variant value (async) |
+| `get_variant_value_sync(key, fb?)` | `any` | Get just the variant value (sync) |
+| `get_all_variants()` | `Promise<Map<string, Variant>>` | Get all flags (async) |
+| `get_all_variants_sync()` | `Map<string, Variant>` | Get all flags (sync) |
+| `is_enabled(key, fb?)` | `Promise<boolean>` | Check if a flag is truthy (async) |
+| `is_enabled_sync(key, fb?)` | `boolean` | Check if a flag is truthy (sync) |
+| `load_flags()` | `Promise` | Force a network re-fetch |
+| `update_context(props, opts?)` | `Promise` | Update evaluation context |
+| `when_ready()` | `Promise` | Wait for first load |

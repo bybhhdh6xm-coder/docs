@@ -1,0 +1,109 @@
+---
+title: "Global Super Properties: Persist Data Across All Events"
+sidebarTitle: "Super Properties"
+description: "Use mixpanel.register() to persist properties across every event automatically. Covers register_once(), unregister(), and localStorage persistence."
+---
+
+Super properties are key-value pairs that you register once and Mixpanel automatically appends to every event you track going forward. Instead of passing `plan: 'Pro'` or `app_version: '3.2.1'` in every single `track()` call, you set them once and they ride along silently on all future events. This is especially useful for account-level or session-level attributes that apply broadly across your product.
+
+## Super Properties vs Per-Event Properties
+
+Super properties and per-event properties both end up attached to an event record, but they serve fundamentally different purposes. Per-event properties are passed directly inside each `mixpanel.track()` call and describe something specific to that action — a video ID, a button label, or a selected plan tier. They are transient: if you do not pass them, they do not appear. Super properties, by contrast, are registered once and persist in the browser's localStorage (or a cookie), so they are automatically included on every subsequent event without any additional code. Use super properties for attributes that are stable across a session or across the user's lifetime — things like account plan, app version, or experiment variant. Use per-event properties for context that changes from action to action.
+
+## register() — Set Super Properties
+
+Call `mixpanel.register()` with an object of properties. From that point forward, every `track()` call will include those properties without any extra work.
+
+```js
+mixpanel.register({
+  plan: 'Pro',
+  app_version: '3.2.1',
+  region: 'us-east',
+});
+
+// Every subsequent event automatically includes plan, app_version, and region
+mixpanel.track('Dashboard Viewed');
+// Recorded as: { event: 'Dashboard Viewed', plan: 'Pro', app_version: '3.2.1', region: 'us-east' }
+
+mixpanel.track('Report Exported', { format: 'csv' });
+// Recorded as: { event: 'Report Exported', plan: 'Pro', app_version: '3.2.1', region: 'us-east', format: 'csv' }
+```
+
+<Info>
+  If an individual `track()` call includes a property with the same key as a super property, the value in the `track()` call takes precedence for that event only. The stored super property is not changed.
+</Info>
+
+## register_once() — Set Without Overwriting
+
+Use `mixpanel.register_once()` when you want to record a value only if it has not already been set. This is ideal for first-touch attribution or one-time timestamps that should never be overwritten by subsequent calls. An optional second argument lets you specify a default value to compare against — if the stored value equals the default, it will be overwritten; otherwise it is left unchanged (defaults to `undefined` if omitted).
+
+```js
+// Records the first login date and never overwrites it on future logins
+mixpanel.register_once({
+  first_login_date: new Date().toISOString(),
+  acquisition_source: 'organic',
+});
+```
+
+<Tip>
+  `register_once()` is the right tool for capturing first-touch UTM parameters. Call it when the page loads with UTM values present and the original source will be preserved even after the user visits again from a different campaign.
+</Tip>
+
+## unregister() — Remove a Super Property
+
+When a super property is no longer relevant — for example, after a user downgrades their plan — remove it with `mixpanel.unregister()`. Pass the property key as a string. After calling `unregister()`, the property will not appear on any new events. Previously recorded events are not affected.
+
+```js
+// Stop attaching 'plan' to future events
+mixpanel.unregister('plan');
+```
+
+## Super Properties vs Event Properties
+
+Both types of properties end up on the event, but they serve different purposes.
+
+| | Super Properties | Event Properties |
+|---|---|---|
+| **How they are set** | `mixpanel.register()` once | Passed to each `mixpanel.track()` call |
+| **Scope** | Every future event automatically | Only the specific event being tracked |
+| **Best used for** | Account plan, app version, region, cohort | Action-specific context (video_id, button_label, form_name) |
+| **Persistence** | Stored in localStorage / cookie | Not stored; must be passed each time |
+| **Overridable per event** | Yes — pass the same key in `track()` | N/A |
+
+## Persistence Across Page Loads
+
+Super properties are persisted in **localStorage** (or a cookie, depending on your SDK configuration). This means they survive page reloads and browser restarts without any action on your part. You only need to call `register()` once — typically right after `mixpanel.init()` and after you know the user's context.
+
+```js
+// On app boot, after you have loaded the user's account data
+mixpanel.register({
+  plan: currentUser.plan,
+  app_version: APP_VERSION,
+  account_id: currentUser.accountId,
+});
+```
+
+<Note>
+  Super properties are cleared when you call `mixpanel.reset()` (for example, on logout). If you want super properties to persist across sessions for an identified user, re-register them after login once you have loaded the user's data.
+</Note>
+
+<Warning>
+  Avoid storing personally identifiable information (PII) as super properties. Because they are persisted in the browser, they could be read by other scripts on the page or exposed in browser storage inspectors.
+</Warning>
+
+## When to Use Super Properties
+
+<CardGroup cols={2}>
+  <Card title="Account-level data" icon="building">
+    Attach the user's subscription plan, account tier, or company size so every event can be segmented by these dimensions without per-call effort.
+  </Card>
+  <Card title="App version" icon="code-branch">
+    Register the current app or release version at startup so you can filter any report by version and catch regressions quickly.
+  </Card>
+  <Card title="Experiment cohorts" icon="flask">
+    Register A/B test variant assignments (e.g. `experiment_homepage: 'variant_b'`) so every event in the session is tagged with the active experiment.
+  </Card>
+  <Card title="First-touch attribution" icon="bullseye">
+    Use `register_once()` to capture the first UTM source, medium, and campaign so you can attribute conversions to the original acquisition channel.
+  </Card>
+</CardGroup>

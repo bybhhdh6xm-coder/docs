@@ -1,0 +1,100 @@
+---
+title: "GDPR Opt-Out and User Consent Management in Mixpanel"
+sidebarTitle: "Opt-Out"
+description: "Use Mixpanel's opt-in and opt-out APIs to respect user consent. Stop tracking, clear persisted data, and check consent status in your JS app."
+---
+
+Mixpanel's JavaScript SDK includes first-class GDPR and consent management support. You can programmatically opt users in or out of tracking at any time, inspect the current consent state, and configure sensible defaults for regions that require explicit opt-in before any data collection begins.
+
+## Check Consent Status
+
+Before rendering UI or making decisions based on consent, check the current user's consent state. Two complementary methods let you test both sides:
+
+```js
+if (mixpanel.has_opted_out_tracking()) {
+  console.log('User has opted out — do not track');
+}
+
+if (mixpanel.has_opted_in_tracking()) {
+  console.log('User has opted in — tracking is active');
+}
+```
+
+Use `has_opted_out_tracking()` to guard any tracking calls; use `has_opted_in_tracking()` to confirm an affirmative consent signal before enabling data collection features.
+
+## Opt a User Out
+
+Calling `opt_out_tracking()` immediately stops all event tracking and clears any data persisted to localStorage or cookies for the current user:
+
+```js
+mixpanel.opt_out_tracking();
+```
+
+<Note>
+  Calling `opt_out_tracking()` also stops session recording automatically. You do not need to call a separate session-replay opt-out method.
+</Note>
+
+## Opt a User In
+
+When a user grants consent, call `opt_in_tracking()` to resume data collection:
+
+```js
+mixpanel.opt_in_tracking();
+```
+
+## Opt Out by Default
+
+For regions — such as the EU — where you must collect explicit consent before any tracking begins, initialize Mixpanel with `opt_out_tracking_by_default: true`. No events will be sent until you explicitly call `opt_in_tracking()`:
+
+```js
+mixpanel.init('TOKEN', {
+  opt_out_tracking_by_default: true,
+});
+```
+
+## Consent Banner Integration
+
+Wire Mixpanel's opt-in/out methods directly into your consent UI. The function below shows a simple pattern you can adapt to any cookie banner or consent management platform (CMP):
+
+```js
+function handleConsent(consented) {
+  if (consented) {
+    mixpanel.opt_in_tracking();
+    mixpanel.track('Consent Granted');
+  } else {
+    mixpanel.opt_out_tracking();
+  }
+}
+```
+
+<Tip>
+  Fire a `Consent Granted` event immediately after opting a user in — this stamps the exact moment consent was given and gives you a reliable cohort to use in downstream analysis.
+</Tip>
+
+## Persistence Options for Consent State
+
+Mixpanel stores the opt-out flag in `localStorage` by default. You can switch to a cookie if your application already uses cookie-based consent management, and optionally customize the cookie prefix:
+
+```js
+mixpanel.init('TOKEN', {
+  opt_out_tracking_persistence_type: 'localStorage', // or 'cookie'
+  opt_out_tracking_cookie_prefix: '__consent_',
+});
+```
+
+| Option | Values | Default |
+|---|---|---|
+| `opt_out_tracking_persistence_type` | `'localStorage'` \| `'cookie'` | `'localStorage'` |
+| `opt_out_tracking_cookie_prefix` | Any string | `'__mp_opt_in_out_'` |
+
+## Reset Consent State
+
+Use `clear_opt_in_out_tracking()` to remove any stored consent decision entirely. After calling this, the user is treated as if they have never made a choice — useful when a user wants to withdraw and re-enter a consent flow from scratch:
+
+```js
+mixpanel.clear_opt_in_out_tracking();
+```
+
+<Warning>
+  `clear_opt_in_out_tracking()` does not opt the user back in automatically. You must call `opt_in_tracking()` separately if you want tracking to resume after clearing the state.
+</Warning>

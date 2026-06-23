@@ -1,0 +1,98 @@
+---
+title: "Quickstart: Send Your First Event with Mixpanel JS SDK"
+sidebarTitle: "Quickstart"
+description: "Install, initialize, and track your first event with the Mixpanel JavaScript SDK. Get user analytics flowing in under five minutes."
+---
+
+By the end of this guide you'll have the Mixpanel JavaScript SDK installed, your project initialized, your first event flowing into Mixpanel, and your users identified — all with fewer than ten lines of code.
+
+<Steps>
+
+  <Step title="Install the SDK">
+    Add `mixpanel-browser` to your project using your preferred package manager.
+
+    <CodeGroup>
+
+    ```bash npm
+    npm install mixpanel-browser
+    ```
+
+    ```bash yarn
+    yarn add mixpanel-browser
+    ```
+
+    ```bash pnpm
+    pnpm add mixpanel-browser
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Initialize with your project token">
+    Import the SDK and call `mixpanel.init()` once — ideally at your application's entry point — before you track anything.
+
+    ```js
+    import mixpanel from 'mixpanel-browser';
+
+    mixpanel.init('YOUR_PROJECT_TOKEN', {
+      debug: true,
+      track_pageview: true,
+    });
+    ```
+
+    <Note>
+      Find your project token in **Mixpanel → Project Settings → Access Security**. The token is safe to expose in client-side code — it is not a secret.
+    </Note>
+  </Step>
+
+  <Step title="Track your first event">
+    Call `mixpanel.track()` with an event name and an optional properties object. Properties let you slice and filter your data in Mixpanel reports.
+
+    ```js
+    mixpanel.track('Sign Up', {
+      plan: 'Pro',
+      source: 'landing_page',
+    });
+    ```
+
+    You can pass any JSON-serializable key–value pairs as properties. Common examples include `plan`, `referrer`, `button_text`, and `page_url`.
+
+    <Tip>
+      Open **Mixpanel → Live View** immediately after firing an event. Events typically appear within a few seconds, making Live View the fastest way to confirm your instrumentation is working correctly.
+    </Tip>
+  </Step>
+
+  <Step title="Identify the user">
+    Once a user signs in or you know their identity, call `mixpanel.identify()` with a stable, unique ID (such as a database primary key or UUID). This links all anonymous activity to the identified user profile.
+
+    ```js
+    mixpanel.identify('user_12345');
+    ```
+
+    Any events tracked after this call will be associated with `user_12345` in Mixpanel. To attach profile attributes such as name or email, chain a `mixpanel.people.set()` call:
+
+    ```js
+    mixpanel.people.set({
+      $name: 'Jane Smith',
+      $email: 'jane@example.com',
+    });
+    ```
+  </Step>
+
+</Steps>
+
+## What's next?
+
+Now that data is flowing, explore the topics below to deepen your instrumentation.
+
+<CardGroup cols={3}>
+  <Card title="Track Events" icon="bolt" href="/tracking/events">
+    Learn the full event tracking API, including super properties, timed events, and flushing behavior.
+  </Card>
+  <Card title="Identify Users" icon="user" href="/tracking/identity">
+    Understand how Mixpanel's identity resolution merges anonymous and identified profiles.
+  </Card>
+  <Card title="Session Replay" icon="video" href="/session-replay/overview">
+    Capture and replay user sessions to see exactly what happened before a conversion or drop-off.
+  </Card>
+</CardGroup>

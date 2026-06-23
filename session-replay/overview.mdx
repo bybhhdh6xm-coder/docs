@@ -1,0 +1,102 @@
+---
+title: "Session Replay: Watch Real User Sessions"
+sidebarTitle: "Overview"
+description: "Mixpanel Session Replay records user browsing sessions so you can watch how real people navigate your product and diagnose UX issues."
+---
+
+Session Replay lets you watch video-like recordings of real user sessions inside your product. Instead of guessing why a funnel drop-off happened or why a feature goes unused, you can pull up the exact session, watch what the user did, and diagnose the problem in minutes. Mixpanel captures these recordings through its JavaScript SDK — no separate tool, no extra snippet — and surfaces them directly alongside your existing analytics data.
+
+## How It Works
+
+The Mixpanel SDK records DOM mutations, user interactions, and viewport changes as a compact, structured event stream. That stream is forwarded to Mixpanel's ingestion pipeline, reassembled server-side, and rendered as a playable session in the Mixpanel UI. Because the SDK captures the DOM state rather than video frames, recordings are lightweight — typically a few hundred kilobytes per session — and privacy controls operate at the element level.
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Automatic Input Masking" icon="shield">
+    Passwords, credit card fields, and other sensitive inputs are masked by default before data ever leaves the browser.
+  </Card>
+  <Card title="Cross-Origin Iframe Recording" icon="browsers">
+    Capture activity inside cross-origin iframes (such as embedded checkout flows) by allowlisting the iframe origin.
+  </Card>
+  <Card title="Network Request Recording" icon="network-wired">
+    Optionally capture outbound network requests to correlate API errors with user actions in the same timeline.
+  </Card>
+  <Card title="Console Log Recording" icon="terminal">
+    Optionally capture `console.log`, `console.warn`, and `console.error` output for fast JavaScript debugging.
+  </Card>
+  <Card title="Idle Detection" icon="clock">
+    Mixpanel automatically detects when a user goes idle and restarts the session clock when they return, keeping recordings focused and manageable.
+  </Card>
+</CardGroup>
+
+## Quick Enable
+
+Add `record_sessions_percent` to your `mixpanel.init()` call to turn on recording. Set it to `100` to record every session, or use any value from `0` to `100` to sample a percentage of your traffic.
+
+<Note>
+  `record_sessions_percent` defaults to `0`, which means **session recording is disabled by default**. You must explicitly set a value greater than `0` to start capturing sessions.
+</Note>
+
+```js
+mixpanel.init('YOUR_TOKEN', {
+  record_sessions_percent: 100, // record 100% of sessions
+});
+```
+
+<Tip>
+  Start with a lower percentage (e.g., `10`) on high-traffic sites to control data volume, then increase it for specific user segments or event triggers.
+</Tip>
+
+## Viewing Replays
+
+Once recording is active, you can watch sessions directly in Mixpanel:
+
+<Steps>
+  <Step title="Open the Users report">
+    Navigate to **Users** in the left sidebar.
+  </Step>
+  <Step title="Select a user">
+    Click on any user profile to open their detail panel.
+  </Step>
+  <Step title="Open the Session Replays tab">
+    Switch to the **Session Replays** tab to see all recorded sessions for that user. Click any session to start playback.
+  </Step>
+</Steps>
+
+## Linking Events to Replays
+
+### `get_session_replay_url()`
+
+Call `get_session_replay_url()` at any point during a session to retrieve a direct deep-link to the recording currently in progress. Share this URL with teammates or attach it to a support ticket so anyone can jump straight into the relevant session without searching.
+
+```js
+const replayUrl = mixpanel.get_session_replay_url();
+console.log('Watch this session:', replayUrl);
+```
+
+### `get_session_recording_properties()`
+
+Call `get_session_recording_properties()` when tracking events to attach replay metadata — such as the replay URL and session ID — as event properties. This lets you open the matching recording directly from any event in Mixpanel's event stream or funnel reports.
+
+```js
+mixpanel.track('Checkout Abandoned', {
+  ...mixpanel.get_session_recording_properties(),
+  cart_value: 89.99,
+});
+```
+
+<Note>
+  `get_session_recording_properties()` returns an empty object when no recording is active, so it is safe to include on all `track()` calls unconditionally.
+</Note>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="sliders" href="/session-replay/configuration">
+    Control recording percentage, idle timeout, canvas capture, and more.
+  </Card>
+  <Card title="Privacy & Masking" icon="lock" href="/session-replay/privacy">
+    Learn how masking works and how to block sensitive components from recording.
+  </Card>
+</CardGroup>

@@ -1,0 +1,81 @@
+---
+title: "Mixpanel: Product Analytics for Every Team | Overview"
+sidebarTitle: "Introduction"
+description: "Mixpanel helps you track user events, analyze behavior, run A/B tests with feature flags, and record sessions — all from a single JavaScript SDK."
+---
+
+Mixpanel is a product analytics platform that gives you deep insight into how people use your product. With one lightweight SDK you can track custom events, build user profiles, replay sessions, ship features behind flags, and stay GDPR-compliant — without stitching together multiple tools.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Send your first event in under 5 minutes
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Add the SDK via npm, CDN, or package manager
+  </Card>
+  <Card title="Core Tracking" icon="chart-line" href="/tracking/events">
+    Track events, pageviews, and user identity
+  </Card>
+  <Card title="Session Replay" icon="video" href="/session-replay/overview">
+    Watch how real users navigate your product
+  </Card>
+  <Card title="Feature Flags" icon="flag" href="/feature-flags/overview">
+    Ship safely with server-evaluated flag variants
+  </Card>
+  <Card title="SDK Reference" icon="code" href="/sdk/initialization">
+    Full API reference for the JavaScript SDK
+  </Card>
+</CardGroup>
+
+## What you can do with Mixpanel
+
+<CardGroup cols={3}>
+  <Card title="Event Tracking" icon="bolt">
+    Track any user action — button clicks, purchases, form submits — with rich custom properties attached to every event.
+  </Card>
+  <Card title="User Profiles" icon="user">
+    Build a persistent profile for each user with the People API. Set traits, increment counters, and append lists.
+  </Card>
+  <Card title="Group Analytics" icon="users">
+    Analyze behavior at the account or company level, not just per user. Ideal for B2B products.
+  </Card>
+  <Card title="Session Replay" icon="circle-play">
+    Record full browsing sessions with automatic privacy masking. Watch replays directly from Mixpanel.
+  </Card>
+  <Card title="Feature Flags" icon="toggle-on">
+    Safely roll out new features with percentage-based targeting, variant values, and first-time event triggers.
+  </Card>
+  <Card title="Autocapture" icon="wand-magic-sparkles">
+    Automatically capture clicks, form submits, rage clicks, dead clicks, scroll depth, and pageviews with zero extra code.
+  </Card>
+</CardGroup>
+
+## How the SDK works
+
+The Mixpanel JavaScript SDK (`mixpanel-browser`) runs entirely in the browser. You initialize it once with your project token, and it:
+
+- Queues events in memory and flushes them in batches via HTTPS
+- Persists user identity and super-properties in `localStorage` or a cookie
+- Optionally records sessions using rrweb and streams them to Mixpanel
+- Evaluates feature flag variants from the Mixpanel API
+
+<Note>
+  Your **project token** is the only credential you need to start sending data. Find it under **Project Settings → Access Security** in the Mixpanel UI.
+</Note>
+
+## Next steps
+
+<Steps>
+  <Step title="Install the SDK">
+    Run `npm install mixpanel-browser` or load it from the CDN. See [Installation](/installation).
+  </Step>
+  <Step title="Initialize with your token">
+    Call `mixpanel.init('YOUR_TOKEN')` once when your app loads. See [Quickstart](/quickstart).
+  </Step>
+  <Step title="Track your first event">
+    Call `mixpanel.track('Sign Up', { plan: 'Pro' })` to send an event. See [Tracking Events](/tracking/events).
+  </Step>
+  <Step title="Identify your users">
+    Call `mixpanel.identify(userId)` after login so events are tied to a person. See [Identity](/tracking/identity).
+  </Step>
+</Steps>

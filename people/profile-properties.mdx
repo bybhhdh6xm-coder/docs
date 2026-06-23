@@ -1,0 +1,107 @@
+---
+title: "Set User Profile Properties with the People API"
+sidebarTitle: "Profile Properties"
+description: "Use mixpanel.people to create and update user profiles in Mixpanel. Set traits, increment counters, append list values, and delete profiles."
+---
+
+The People API lets you create and update persistent user profiles in Mixpanel. Unlike events, which are point-in-time records, profile properties are stateful — they reflect the current known state of a user and are visible in the **User Search** and **User Profiles** sections of your Mixpanel project.
+
+<Note>
+  You must call `mixpanel.identify()` with a user's ID before any `people` calls take effect. If you make `people` calls before `identify()`, Mixpanel queues them and flushes the queue once identification occurs.
+</Note>
+
+## people.set()
+
+Use `people.set()` to create or overwrite profile properties. If a property already exists, calling `set()` replaces its current value.
+
+```js
+mixpanel.people.set({
+  $name: 'Jane Doe',
+  $email: 'jane@example.com',
+  plan: 'Pro',
+  company: 'Acme Inc',
+});
+```
+
+### Reserved property names
+
+Mixpanel recognizes the following reserved properties and surfaces them prominently in the UI:
+
+| Property   | Description                          |
+|------------|--------------------------------------|
+| `$name`    | Display name shown on the profile    |
+| `$email`   | Email address                        |
+| `$phone`   | Phone number                         |
+| `$avatar`  | URL of the user's profile image      |
+
+## people.set_once()
+
+Use `people.set_once()` when you want to record a property only if it has not been set before. This is ideal for immutable traits like a user's original sign-up date or first referral source.
+
+```js
+mixpanel.people.set_once({ first_seen: new Date().toISOString() });
+```
+
+If `first_seen` already exists on the profile, this call is a no-op — the existing value is preserved.
+
+## people.increment()
+
+Use `people.increment()` to add a numeric value to one or more profile properties. Pass a property name to increment by `1`, or pass an object to specify exact amounts.
+
+```js
+mixpanel.people.increment('login_count');
+mixpanel.people.increment({ login_count: 1, total_purchases: 49.99 });
+```
+
+<Tip>
+  Use negative values to decrement a counter — for example, `mixpanel.people.increment('credits_remaining', -5)`.
+</Tip>
+
+## people.append() and people.union()
+
+Both methods manage list-type profile properties, but they behave differently when a value already exists in the list.
+
+```js
+// append adds the value even if it is already in the list
+mixpanel.people.append('viewed_features', 'dark_mode');
+
+// union adds the value only if it is not already in the list
+mixpanel.people.union('badges', ['beta_tester', 'power_user']);
+```
+
+<Info>
+  Prefer `union()` when you want a deduplicated list, such as a set of tags or feature flags. Use `append()` when order or repetition matters, such as a chronological activity log.
+</Info>
+
+## people.unset()
+
+Use `people.unset()` to remove a single property from a profile entirely. The property key and its value are deleted from the profile record.
+
+```js
+mixpanel.people.unset('legacy_plan');
+```
+
+## people.remove()
+
+Use `people.remove()` to delete a specific value from a list-type profile property. Unlike `unset()`, which removes the entire property key, `remove()` targets a single item inside a list while leaving the rest of the list intact.
+
+```js
+// Remove 'beta_tester' from the 'badges' list property
+mixpanel.people.remove('badges', 'beta_tester');
+```
+
+<Info>
+  `remove()` is the counterpart to `append()` and `union()` — use it whenever you need to take a value out of a list property without clearing the whole property.
+</Info>
+
+## people.delete_user()
+
+Use `people.delete_user()` to permanently delete the current user's profile from Mixpanel.
+
+```js
+mixpanel.people.delete_user();
+```
+
+<Warning>
+  `delete_user()` is **irreversible**. Once a profile is deleted, all of its properties are permanently removed and cannot be recovered. Historical events associated with the user are not affected, but the profile data is gone.
+</Warning>

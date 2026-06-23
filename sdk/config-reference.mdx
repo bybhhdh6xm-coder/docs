@@ -1,0 +1,179 @@
+---
+title: "Mixpanel JavaScript SDK Configuration Options Reference"
+sidebarTitle: "Config Reference"
+description: "Complete reference for all mixpanel.init() config options including API host, persistence, batching, debug mode, session recording, and feature flags."
+---
+
+The configuration object you pass to `mixpanel.init()` controls every aspect of SDK behavior — from where events are delivered to how identity is persisted and which sessions get recorded. You can override individual options after initialization by calling `mixpanel.set_config()`. All options are optional unless noted otherwise.
+
+```js
+mixpanel.init('YOUR_PROJECT_TOKEN', {
+  debug: true,
+  persistence: 'localStorage',
+  track_pageview: true,
+});
+```
+
+---
+
+### Core Options
+
+<ParamField path="token" type="string" required>
+  Your Mixpanel project token. Pass this as the first argument to `mixpanel.init()` rather than inside the config object.
+</ParamField>
+
+<ParamField path="api_host" type="string" default="https://api-js.mixpanel.com">
+  The base URL for all API requests. Override this if you are routing traffic through a proxy or the Mixpanel EU data residency endpoint (`https://api-eu.mixpanel.com`).
+</ParamField>
+
+<ParamField path="api_hosts" type="object">
+  Per-route host overrides as a map of route name to URL string. Takes precedence over `api_host` for the routes you specify. Useful when different data types (events, people, groups) must be routed to different endpoints.
+</ParamField>
+
+<ParamField path="debug" type="boolean" default="false">
+  When `true`, the SDK logs detailed information to the browser console including every event name, properties payload, and API response. Disable this in production.
+</ParamField>
+
+<ParamField path="persistence" type="'localStorage' | 'cookie'" default="'cookie'">
+  The storage mechanism used to persist the distinct ID, device ID, and super properties between page loads. Use `'localStorage'` to avoid cookie size limits; use `'cookie'` when you need cross-subdomain sharing via `cross_subdomain_cookie`.
+</ParamField>
+
+<ParamField path="persistence_name" type="string">
+  A custom prefix added to all storage keys created by the SDK. Set this if you run multiple Mixpanel instances on the same domain and need to keep their state isolated.
+</ParamField>
+
+<ParamField path="cross_subdomain_cookie" type="boolean" default="true">
+  When `true`, the identity cookie is set with a root domain so it is shared across all subdomains (e.g., `app.example.com` and `docs.example.com`). Only applies when `persistence` is `'cookie'`.
+</ParamField>
+
+<ParamField path="secure_cookie" type="boolean" default="false">
+  When `true`, the SDK sets the `Secure` flag on its cookie so it is only sent over HTTPS connections.
+</ParamField>
+
+<ParamField path="ip" type="boolean" default="true">
+  When `true`, the client IP address is included with each event so Mixpanel can resolve geo-location properties automatically. Set to `false` if your privacy policy prohibits IP collection.
+</ParamField>
+
+---
+
+### Tracking Options
+
+<ParamField path="track_pageview" type="boolean | string" default="false">
+  Automatically tracks a `$mp_web_page_view` event on each page navigation. Set to `true` to track on every full page load, or pass `'url-with-path'` / `'url-with-path-and-query-string'` / `'full-url'` to control which URL components are included in the event properties.
+</ParamField>
+
+<ParamField path="track_marketing" type="boolean" default="true">
+  When `true`, the SDK automatically captures UTM parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`) from the page URL and attaches them to every event.
+</ParamField>
+
+<ParamField path="store_google" type="boolean" default="true">
+  When `true`, captured UTM parameters are persisted to storage so they remain available on subsequent page views within the same session, even after the query string is no longer present in the URL.
+</ParamField>
+
+<ParamField path="save_referrer" type="boolean" default="true">
+  When `true`, the SDK persists `$initial_referrer` and `$initial_referring_domain` on first visit so you can attribute users to the original traffic source throughout their lifetime.
+</ParamField>
+
+---
+
+### Batching Options
+
+<ParamField path="batch_requests" type="boolean" default="true">
+  When `true`, events are queued in localStorage and flushed in batches rather than sent individually. Batching reduces HTTP requests and improves delivery reliability on slow or intermittent connections.
+</ParamField>
+
+<ParamField path="batch_size" type="number" default="50">
+  The maximum number of events included in a single batch request. The SDK sends a new request as soon as this threshold is reached, even if the flush interval has not elapsed.
+</ParamField>
+
+<ParamField path="batch_flush_interval_ms" type="number" default="5000">
+  How frequently (in milliseconds) the SDK flushes pending events to the API. Lower values reduce latency at the cost of more HTTP requests.
+</ParamField>
+
+<ParamField path="batch_request_timeout_ms" type="number" default="90000">
+  The per-request timeout in milliseconds. If the API does not respond within this window, the SDK treats the request as failed and applies exponential backoff before retrying.
+</ParamField>
+
+---
+
+### Session Recording Options
+
+<ParamField path="record_sessions_percent" type="number" default="0">
+  The percentage of sessions to record automatically, from `0` (off) to `100` (all sessions). You can still start recordings manually with `mixpanel.start_session_recording()` regardless of this value.
+</ParamField>
+
+<ParamField path="record_max_ms" type="number" default="86400000">
+  The maximum duration (in milliseconds) of a single recording. The default is 24 hours. Recordings are automatically stopped and uploaded when this limit is reached.
+</ParamField>
+
+<ParamField path="record_idle_timeout_ms" type="number" default="1800000">
+  The idle threshold in milliseconds. If no user interaction is detected for this duration, the current recording segment ends. A new segment begins when interaction resumes. The default is 30 minutes.
+</ParamField>
+
+<ParamField path="record_min_ms" type="number" default="0">
+  The minimum recording duration in milliseconds. Recordings shorter than this value are discarded and not uploaded to Mixpanel. Increase this to filter out trivially short visits.
+</ParamField>
+
+<ParamField path="record_canvas" type="boolean" default="false">
+  When `true`, the SDK captures `<canvas>` element contents in the recording. This increases payload size significantly. Only enable it if canvas interactions are critical to the sessions you are analyzing.
+</ParamField>
+
+<ParamField path="record_console" type="boolean" default="true">
+  When `true`, browser console output (logs, warnings, errors) is captured and embedded in the recording timeline for debugging.
+</ParamField>
+
+<ParamField path="record_network" type="boolean" default="false">
+  When `true`, network request metadata (URL, method, status code) is captured and embedded in the recording timeline. Request and response bodies are never captured.
+</ParamField>
+
+<ParamField path="record_block_class" type="RegExp">
+  A regular expression matched against element class names. Any element whose class matches is replaced with an opaque placeholder in the recording. Use this to exclude sensitive UI regions without listing every selector individually.
+</ParamField>
+
+<ParamField path="record_block_selector" type="string">
+  A CSS selector string. Any element matching this selector is replaced with an opaque placeholder in the recording. Complements `record_block_class` for selector-based exclusions.
+</ParamField>
+
+<ParamField path="record_mask_all_inputs" type="boolean" default="true">
+  When `true`, all `<input>` values are masked in the recording. Disable this only for non-sensitive inputs where you need to see exact values in replays.
+</ParamField>
+
+<ParamField path="record_mask_all_text" type="boolean" default="true">
+  When `true`, all visible text content on the page is masked in the recording. Disable selectively using CSS classes to unmask specific elements.
+</ParamField>
+
+---
+
+### Privacy Options
+
+<ParamField path="opt_out_tracking_by_default" type="boolean" default="false">
+  When `true`, tracking is disabled for all new users until they explicitly opt in via `mixpanel.opt_in_tracking()`. Use this for GDPR or CCPA consent flows where you must not track before consent is given.
+</ParamField>
+
+<ParamField path="opt_out_persistence_by_default" type="boolean" default="false">
+  When `true`, the SDK will not write any cookies or localStorage entries for new users until they opt in. Combine with `opt_out_tracking_by_default` for a fully compliant no-storage-before-consent implementation.
+</ParamField>
+
+<ParamField path="property_blacklist" type="string[]" default="[]">
+  An array of property names that are automatically stripped from every event before it is sent. Use this as a last-resort safeguard to prevent accidental transmission of sensitive keys that may appear across multiple tracking call sites.
+</ParamField>
+
+---
+
+### Feature Flags
+
+<ParamField path="flags" type="boolean | object">
+  Enables the `mixpanel.flags` API. Pass `true` to enable with default settings, or pass a configuration object for advanced control. When `false` or omitted, all `mixpanel.flags.*` methods are no-ops.
+
+  ```js
+  mixpanel.init('TOKEN', {
+    flags: {
+      fetch_flags_on_init: true,
+    },
+  });
+  ```
+</ParamField>
+
+<Info>
+  Feature flags require your project to have the Flags feature enabled. Contact your Mixpanel account team or check your plan details if `mixpanel.flags` methods return unexpected results.
+</Info>

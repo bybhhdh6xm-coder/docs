@@ -1,0 +1,70 @@
+---
+title: "Setting Targeting Context for Feature Flag Evaluation"
+sidebarTitle: "Context"
+description: "Send custom context properties like region, plan, or device to Mixpanel for server-side feature flag targeting and personalized variant assignment."
+---
+
+When Mixpanel evaluates a feature flag, it determines which variant to assign by matching the current user against your targeting rules. Context properties are the extra attributes you supply to make that match more precise — things like a user's pricing plan, geographic region, or opt-in status. You set context once at initialization, update it whenever user state changes, and Mixpanel automatically combines it with the user's `distinct_id` and `device_id` before sending the evaluation request.
+
+## Set Context at Init
+
+Pass a `context` object inside the `flags` configuration when you initialize the SDK. These properties are included in every flag evaluation request for the lifetime of the page.
+
+```js
+mixpanel.init('YOUR_TOKEN', {
+  flags: {
+    context: {
+      region: 'us-west',
+      plan: 'pro',
+      beta_opt_in: true,
+    },
+  },
+});
+```
+
+<Info>
+  Context properties are merged with the user's `distinct_id` and `device_id` automatically. You do not need to include identity fields manually.
+</Info>
+
+## update_context() — Change Context After Init
+
+Use `update_context()` whenever user attributes change after initialization — for example, when a user upgrades their plan or enters a new geographic region. Calling this method merges the new properties into the existing context and triggers a fresh flag evaluation request.
+
+```js
+// After user upgrades their plan
+await mixpanel.flags.update_context({ plan: 'enterprise' });
+// Flags are re-evaluated with the new context
+```
+
+<Tip>
+  Call `update_context()` immediately after `mixpanel.identify()` so the server evaluates flags with the authenticated user's ID and any server-side properties associated with their profile.
+</Tip>
+
+## Replace Context Entirely
+
+By default, `update_context()` merges new properties into the existing context. Pass `{ replace: true }` as the second argument to discard all previous context properties and start fresh.
+
+```js
+await mixpanel.flags.update_context(
+  { plan: 'enterprise' },
+  { replace: true } // replaces instead of merging
+);
+```
+
+<Warning>
+  Using `replace: true` removes any context properties you set at init time. Only use this option when you intentionally want a clean slate — for example, after a user logs out and a new session begins.
+</Warning>
+
+## load_flags() — Manual Refresh
+
+Call `load_flags()` to trigger a flag fetch outside of the normal `init` and `update_context` flows. This is useful when you know the user's targeting attributes have changed server-side and you want to pull a fresh evaluation without updating any local context.
+
+```js
+await mixpanel.flags.load_flags();
+```
+
+## Data and Privacy
+
+<Note>
+  Context properties are transmitted to Mixpanel's flag evaluation API for server-side variant assignment and are subject to your data processing agreement. Avoid including sensitive personal data — such as passwords, payment details, or health information — in context objects.
+</Note>

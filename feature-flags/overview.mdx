@@ -1,0 +1,93 @@
+---
+title: "Mixpanel Feature Flags: Safe and Measured Rollouts"
+sidebarTitle: "Overview"
+description: "Mixpanel Feature Flags let you control feature rollouts from the dashboard, target users with variant values, and measure impact — all from the JS SDK."
+---
+
+Feature flags in Mixpanel give you a safe, data-driven way to ship new functionality. Unlike client-only toggles, Mixpanel evaluates flags server-side — meaning the decision of which variant a user sees is made by Mixpanel's API based on your targeting rules, not local logic. Each flag can be tied directly to an experiment, so you measure the impact of every rollout in the same platform where you analyze user behavior. You enable the feature once at SDK initialization, and every flag check from that point forward is automatically tracked and attributed.
+
+## Enable Feature Flags
+
+Pass `flags: true` to `mixpanel.init()` to turn on flag evaluation with sensible defaults. For more control, supply a configuration object with `context` (targeting properties) and `persistence` (caching policy).
+
+<CodeGroup>
+
+```js Minimal setup
+mixpanel.init('YOUR_TOKEN', {
+  flags: true,
+});
+```
+
+```js With persistence config
+mixpanel.init('YOUR_TOKEN', {
+  flags: {
+    context: { region: 'us-east' },
+    persistence: {
+      variantLookupPolicy: 'networkFirst', // 'networkOnly' | 'networkFirst' | 'persistenceUntilNetworkSuccess'
+      persistenceTtlMs: 3600000, // 1 hour
+    },
+  },
+});
+```
+
+</CodeGroup>
+
+The three valid `variantLookupPolicy` values are:
+
+| Policy | Behavior |
+|---|---|
+| `networkOnly` | Always fetch from the network. Cached values are never used. |
+| `networkFirst` | Fetch from the network first; fall back to the local cache if the request fails. |
+| `persistenceUntilNetworkSuccess` | Serve the cached value immediately, then silently replace it once the network request succeeds. |
+
+## Check a Flag Synchronously
+
+Use `get_variant_value_sync()` when you need an immediate answer and can tolerate the fallback value if flags haven't loaded yet. The second argument is the fallback value returned when the flag is unavailable.
+
+```js
+const variant = mixpanel.flags.get_variant_value_sync('new-checkout', false);
+if (variant === true) {
+  showNewCheckout();
+}
+```
+
+<Note>
+  Sync methods return the fallback value — not an error — when flags have not finished loading. Use `are_flags_ready()` or `when_ready()` if you need to guarantee a network-fresh result.
+</Note>
+
+## Check a Flag Asynchronously
+
+Use `get_variant_value()` when accuracy matters more than immediacy. This method waits for a network fetch to complete before resolving, so you always get the most up-to-date variant assignment.
+
+```js
+const value = await mixpanel.flags.get_variant_value('new-checkout', false);
+if (value === 'variant_a') {
+  showVariantA();
+}
+```
+
+## Wait for Flags Before Rendering
+
+`when_ready()` returns a Promise that resolves once flags have been fetched and are safe to read synchronously. This is the recommended pattern for gating initial rendering on flag state.
+
+```js
+mixpanel.flags.when_ready().then(() => {
+  const enabled = mixpanel.flags.is_enabled_sync('beta-feature');
+  renderApp(enabled);
+});
+```
+
+<Tip>
+  Call `when_ready()` early in your app's bootstrap sequence — for example, before mounting your root component — so flags are available before any UI is painted.
+</Tip>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Variants" icon="code-branch" href="/feature-flags/variants">
+    Read full variant objects, experiment IDs, and variant source metadata using `get_variant()` and `get_all_variants()`.
+  </Card>
+  <Card title="Context" icon="sliders" href="/feature-flags/context">
+    Send custom targeting properties like region, plan, and device so Mixpanel can personalize variant assignment server-side.
+  </Card>
+</CardGroup>

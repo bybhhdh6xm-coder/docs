@@ -1,0 +1,90 @@
+---
+title: "Identify Users and Link Anonymous Sessions in Mixpanel"
+sidebarTitle: "Identity"
+description: "Learn when to call mixpanel.identify(), how to alias anonymous users to known IDs, and when to reset identity on logout with the JS SDK."
+---
+
+Mixpanel tracks every visitor from the moment they arrive — even before they create an account or log in. Before a user is known, Mixpanel assigns them a random anonymous ID. When they log in, you call `mixpanel.identify()` to link all of their prior anonymous activity to their permanent user ID, giving you a complete picture of the journey from first visit to conversion and beyond.
+
+## Before Login: Anonymous Identity
+
+As soon as the Mixpanel SDK loads, it generates and persists a unique anonymous ID for the visitor, stored in localStorage or a cookie. All events tracked before `identify()` is called are associated with this ID, which takes the form `$device:<uuid>`. During this anonymous phase, user properties cannot be set and events cannot be attributed to a real person — they are simply held under the temporary device ID until the user logs in.
+
+You can read the current distinct ID at any time:
+
+```js
+const anonymousId = mixpanel.get_distinct_id();
+// e.g. "$device:18a3b9c2-4f1e-4d9a-8b2c-1a2b3c4d5e6f"
+```
+
+## After Login: Call identify()
+
+When a user successfully logs in or signs up, call `mixpanel.identify()` with your application's unique user ID. This links all prior anonymous events to the user's profile in Mixpanel and sets `$user_id` on all subsequent events. From this point forward, events are attributed to a real, identifiable person rather than an anonymous device.
+
+```js
+// On successful login or signup
+mixpanel.identify('user_12345');
+```
+
+<Info>
+  After `identify()` is called, `mixpanel.get_distinct_id()` returns your user ID (`'user_12345'`) rather than the anonymous `$device:` ID.
+</Info>
+
+### What identify() Does
+
+<Steps>
+  <Step title="Merges anonymous history">
+    All events previously recorded under the anonymous `$device:` ID are merged with the identified user profile so that the full pre-login journey is visible in Mixpanel.
+  </Step>
+  <Step title="Sets $user_id on future events">
+    Every event tracked after `identify()` includes `$user_id`, which Mixpanel uses to associate events with the correct user profile.
+  </Step>
+  <Step title="Updates the distinct_id in the SDK">
+    The SDK replaces the local anonymous ID with your user ID so that all future calls in the session are attributed to the correct profile without any further action from you.
+  </Step>
+</Steps>
+
+## Before vs After Login
+
+The table below summarises how Mixpanel behaves in each phase. The key transition is the `identify()` call: before it, everything is scoped to a temporary device ID; after it, everything is scoped to your application's user ID and the two histories are merged.
+
+| | Before Login | After Login |
+|---|---|---|
+| **distinct_id** | `$device:<uuid>` (auto-generated) | Your user ID, e.g. `user_12345` |
+| **Events attributed to** | Anonymous profile | Identified user profile |
+| **User Properties** | Not set | Settable via `mixpanel.people.set()` |
+| **Cross-device merging** | No | Yes, via the same user ID |
+
+## Reset on Logout
+
+When a user logs out, call `mixpanel.reset()` to clear the current identity and all super properties. This prevents the next visitor on the same device from having their events merged with the previous user's profile.
+
+```js
+// On logout
+mixpanel.reset();
+// A brand-new anonymous $device: ID is generated immediately
+```
+
+<Warning>
+  Always call `mixpanel.reset()` on logout, especially on shared or public devices. Failing to do so can cause events from a different user to appear in the logged-out user's profile.
+</Warning>
+
+## alias() for One-Time Permanent Merges
+
+`mixpanel.alias()` creates a permanent, one-way link between two distinct IDs in Mixpanel. Use it **once** at the moment a brand-new user registers — before you call `identify()` — to ensure their anonymous pre-signup events are merged correctly into their new profile.
+
+```js
+// Use alias ONCE when a new user registers, before calling identify()
+mixpanel.alias('user_12345', mixpanel.get_distinct_id());
+
+// Then immediately identify them
+mixpanel.identify('user_12345');
+```
+
+<Warning>
+  Call `alias()` **only once per user lifetime**. Calling it more than once or after `identify()` has already been called for that user can corrupt identity merging and produce duplicate profiles. For returning users who are logging in again, call `identify()` directly — no alias is needed.
+</Warning>
+
+<Tip>
+  If you are using Mixpanel's **Simplified ID Merge** (the default for new projects created after March 2023), you typically do not need `alias()` at all. `identify()` alone handles the anonymous-to-known merge. Check your project settings under **Identity Merge** to confirm which mode you are using.
+</Tip>

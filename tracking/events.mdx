@@ -1,0 +1,110 @@
+---
+title: "How to Track Custom Events with Mixpanel JavaScript"
+sidebarTitle: "Events"
+description: "Use mixpanel.track() to record user actions with custom properties. Covers naming conventions, property types, timed events, and DOM helpers."
+---
+
+Events are the foundation of Mixpanel analytics. Every time a user does something meaningful in your product — plays a video, submits a form, clicks a button — you record it as an event. Each event can carry properties that describe the context, giving you the data you need to answer questions like "who completed onboarding?" or "how long do users watch our tutorial videos?"
+
+## Basic Track Call
+
+Call `mixpanel.track()` with an event name and an optional object of properties. Mixpanel records the event immediately and associates it with the current user.
+
+```js
+mixpanel.track('Video Played', {
+  video_id: 'abc123',
+  video_title: 'Getting Started',
+  video_length: 120,
+});
+```
+
+## Property Types
+
+You can attach any of the following property types to an event. Mixpanel automatically detects the type and lets you filter and aggregate on it in reports.
+
+<CardGroup cols={2}>
+  <Card title="Strings" icon="text">
+    Use strings for categorical data: `plan: 'Pro'`, `country: 'US'`, `referrer: 'google'`
+  </Card>
+  <Card title="Numbers" icon="hashtag">
+    Use numbers for quantitative data: `price: 49.99`, `item_count: 3`, `rating: 4`
+  </Card>
+  <Card title="Booleans" icon="toggle-on">
+    Use booleans for flags: `is_premium: true`, `email_verified: false`
+  </Card>
+  <Card title="Dates" icon="calendar">
+    Pass ISO 8601 strings or JavaScript `Date` objects: `trial_ends: new Date('2025-12-31')`
+  </Card>
+</CardGroup>
+
+## Event Naming Best Practices
+
+Consistent event names make your data much easier to work with across your team and over time.
+
+<Steps>
+  <Step title="Use Title Case">
+    Capitalize each word in your event name: `Video Played`, `Form Submitted`, `Item Added to Cart`. This keeps your event list readable in the Mixpanel UI.
+  </Step>
+  <Step title="Lead with an action verb">
+    Start with a past-tense verb that describes what the user did: `Clicked`, `Submitted`, `Viewed`, `Upgraded`. Avoid vague names like `Event 1` or `Button`.
+  </Step>
+  <Step title="Be specific but not overly granular">
+    `Signup Form Submitted` is good. `Signup Form Submit Button Clicked by New User on Pricing Page` is too long. Aim for names you can read at a glance in a report.
+  </Step>
+  <Step title="Stay consistent across platforms">
+    If your web app tracks `Video Played`, your iOS and Android apps should use the exact same name. Cross-platform consistency lets you merge data in a single report.
+  </Step>
+</Steps>
+
+<Tip>
+  Define your event taxonomy in a shared tracking plan (a spreadsheet or Notion doc works well) before you start instrumenting. It is much harder to rename events after data is collected.
+</Tip>
+
+## Timed Events
+
+Use `mixpanel.time_event()` to measure how long a user spends on an action. Call it when the action starts, then call `mixpanel.track()` with the **same event name** when the action ends. The SDK automatically calculates the elapsed time and appends a `$duration` property — recorded in **seconds** as a floating-point number — to the event. You do not need to calculate or pass the duration yourself.
+
+```js
+// Start the timer when the video begins
+mixpanel.time_event('Video Played');
+
+// ... later, when the video finishes or the user leaves
+mixpanel.track('Video Played', { video_id: 'abc123' });
+// The event now includes $duration: 94.3 (seconds elapsed since time_event was called)
+```
+
+<Note>
+  `$duration` is recorded in **seconds** as a floating-point number. If the user refreshes the page before `track()` is called, the timer is lost and `$duration` will not be included on that event.
+</Note>
+
+## track_links and track_forms
+
+For common DOM interactions, the SDK provides two helpers that automatically bind to elements and fire events when they are triggered. Both accept a CSS selector as the first argument, an event name as the second, and an optional properties object or function as the third.
+
+<CodeGroup>
+
+```js track_links
+// Track every click on elements matching the selector
+mixpanel.track_links('.outbound-link', 'Outbound Link Click');
+
+// Pass extra properties as the third argument
+mixpanel.track_links('.outbound-link', 'Outbound Link Click', {
+  referrer: document.referrer,
+});
+```
+
+```js track_forms
+// Track every submission of the signup form
+mixpanel.track_forms('#signup-form', 'Signup Form Submit');
+
+// You can also pass a function to generate dynamic properties
+mixpanel.track_forms('#signup-form', 'Signup Form Submit', function (form) {
+  return { plan: form.querySelector('[name="plan"]').value };
+});
+```
+
+</CodeGroup>
+
+<Tip>
+  `track_links` delays the browser's default navigation by 300 ms so that the tracking call has time to complete before the page unloads. You do not need to do anything extra to support this.
+</Tip>

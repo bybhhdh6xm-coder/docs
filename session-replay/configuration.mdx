@@ -1,0 +1,95 @@
+---
+title: "Configure Session Replay in Mixpanel"
+sidebarTitle: "Configuration"
+description: "Control session recording percentage, idle timeout, max duration, canvas recording, cross-origin iframes, and programmatic start/stop."
+---
+
+Mixpanel Session Replay exposes a rich set of configuration options so you can tailor recording behavior to your product's needs. You can tune what percentage of sessions are captured, how long a session can run, what types of content are recorded (canvas elements, console logs, network requests), and which page elements are excluded entirely. All options are passed as properties of the `mixpanel.init()` config object.
+
+## Init Options
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `record_sessions_percent` | `number` (0–100) | `0` | Percentage of sessions to record. Set to `100` to capture all sessions. |
+| `record_max_ms` | `number` | `86400000` (24 h) | Maximum duration of a single recording in milliseconds. The session is automatically stopped and flushed when this limit is reached. |
+| `record_idle_timeout_ms` | `number` | `1800000` (30 min) | Milliseconds of user inactivity before the current session is considered idle and a new one is started on the next interaction. |
+| `record_min_ms` | `number` | `0` (max `8000`) | Minimum session duration in milliseconds. Sessions shorter than this value are discarded and not sent to Mixpanel. |
+| `record_canvas` | `boolean` | `false` | Capture the contents of `<canvas>` elements. Increases payload size. |
+| `record_console` | `boolean` | `false` | Capture `console.log`, `console.warn`, and `console.error` output alongside the session timeline. |
+| `record_network` | `boolean` | `false` | Capture outbound network requests (URL, method, status code). Request bodies and response payloads are **not** captured. |
+| `record_collect_fonts` | `boolean` | `false` | Inline custom web fonts into the recording so replays render with the correct typeface even if the font URL is no longer accessible. |
+| `record_block_class` | `string \| RegExp` | — | Block any element whose `class` attribute matches this value from being recorded. Matched elements are replaced with a placeholder. |
+| `record_block_selector` | `string` | — | Block any element matching this CSS selector from being recorded. |
+
+<Info>
+  `record_sessions_percent` defaults to `0`, which means recording is **off** until you explicitly set a value greater than zero.
+</Info>
+
+## Example Configuration
+
+```js
+mixpanel.init('YOUR_TOKEN', {
+  record_sessions_percent: 50,
+  record_max_ms: 30 * 60 * 1000,        // 30 minutes
+  record_idle_timeout_ms: 5 * 60 * 1000, // 5 minutes
+  record_canvas: false,
+  record_console: true,
+  record_network: false,
+  record_block_selector: '.sensitive-component',
+});
+```
+
+## Programmatic Control
+
+Beyond percentage-based sampling, you can start, pause, resume, and stop recording imperatively. This is useful when you want to record only specific flows — for example, your onboarding wizard or checkout funnel — rather than entire sessions.
+
+```js
+// Start recording explicitly
+mixpanel.start_session_recording();
+
+// Pause — buffers recorded events locally but does not flush them to Mixpanel
+mixpanel.pause_session_recording();
+
+// Resume from a paused state
+mixpanel.resume_session_recording();
+
+// Stop recording and flush any buffered events to Mixpanel
+mixpanel.stop_session_recording();
+```
+
+<Note>
+  Calling `pause_session_recording()` does **not** discard buffered events. They are held in memory and sent when you call `resume_session_recording()` or `stop_session_recording()`.
+</Note>
+
+## Event-Triggered Recording
+
+You can instruct Mixpanel to automatically start a recording whenever a specific event is tracked. This is a powerful way to ensure you always capture sessions that reach a critical moment — such as a purchase, an error, or the start of an onboarding flow.
+
+```js
+mixpanel.init('YOUR_TOKEN', {
+  recording_event_triggers: {
+    'Checkout Started': { percentage: 100 },
+  },
+});
+```
+
+When the `'Checkout Started'` event is tracked, Mixpanel immediately begins recording that session (subject to the `percentage` value you provide). You can list multiple events, each with its own sampling percentage.
+
+<Tip>
+  Combine event-triggered recording with `get_session_recording_properties()` on downstream events (e.g., `'Order Completed'` or `'Payment Failed'`) to build a direct bridge from funnel analytics to the relevant replay.
+</Tip>
+
+## Cross-Origin Iframes
+
+If your product embeds third-party or subdomain content in an iframe — such as a payment provider's hosted fields — you can capture that iframe's activity by adding its origin to `record_allowed_iframe_origins`. The iframe itself must also have the Mixpanel SDK loaded and initialised with the same project token.
+
+```js
+// In the parent page
+mixpanel.init('TOKEN', {
+  record_allowed_iframe_origins: ['https://payment.example.com'],
+});
+```
+
+<Warning>
+  Only allowlist iframe origins that your organisation controls and has audited for sensitive data. Ensure the embedded page's masking configuration is appropriate before enabling cross-origin recording.
+</Warning>

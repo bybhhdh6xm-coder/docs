@@ -1,0 +1,89 @@
+---
+title: "Privacy and Data Masking in Session Replay"
+sidebarTitle: "Privacy"
+description: "Mixpanel Session Replay masks all text and inputs by default. Learn how to unmask specific elements and block entire components from recording."
+---
+
+Mixpanel Session Replay is designed to be privacy-first. Out of the box, all text content on the page is replaced with asterisks and all form inputs are masked before any data leaves the browser. This means you can enable recording with confidence that personally identifiable information (PII) — names, email addresses, addresses, and similar content — is never sent to Mixpanel unless you explicitly choose to allow it.
+
+## Default Behavior
+
+When recording is active, the Mixpanel SDK applies two layers of protection before transmitting a session:
+
+- **All visible text** is replaced with asterisks (`***`) before any data leaves the browser. What Mixpanel receives — and what you see during playback — is a masked version of your page layout with no readable copy.
+- **All input elements** are masked. Characters typed into text fields, search boxes, and similar controls are captured as placeholder characters only.
+
+You never need to opt in to masking — it is always on.
+
+## Unmasking Specific Elements
+
+If parts of your page contain non-sensitive, publicly visible content and you want that content to be readable in replays (for example, product names in a catalogue view or a public search bar), you can selectively unmask elements using CSS selectors.
+
+```js
+mixpanel.init('TOKEN', {
+  record_mask_all_text: true,  // default — keep global masking on
+  record_unmask_text_selector: '.public-content, [data-mp-unmask]',
+  record_unmask_input_selector: '#search-input',
+});
+```
+
+| Option | What it unmasks |
+|---|---|
+| `record_unmask_text_selector` | Text content inside any element matching the CSS selector |
+| `record_unmask_input_selector` | The value typed into any input matching the CSS selector |
+
+<Warning>
+  Unmasking is permanent for the matched elements — once you opt an element out of masking, its content is sent to Mixpanel and stored in the recording. Only unmask elements whose content you are certain is safe to record.
+</Warning>
+
+## Blocking Elements Entirely
+
+Blocking goes one step further than masking: a blocked element is removed from the recording completely and replaced with an opaque placeholder. No text, no layout, no interaction data — nothing from that element reaches Mixpanel.
+
+Use `record_block_class` to match elements by CSS class, or `record_block_selector` to use any valid CSS selector.
+
+```js
+mixpanel.init('TOKEN', {
+  record_block_class: /^(mp-block|fs-exclude|amp-block)$/,
+  record_block_selector: '.payment-form, iframe[src*="stripe"]',
+});
+```
+
+<Tip>
+  The easiest no-code approach is to add the `mp-block` CSS class to any element in your HTML or component template. Mixpanel treats this class as a built-in block signal without any extra configuration.
+</Tip>
+
+```html
+<!-- This entire component will be excluded from recordings -->
+<div class="mp-block">
+  <CreditCardForm />
+</div>
+```
+
+## Automatically Masked Fields
+
+Certain inputs are always masked regardless of any configuration you provide. You cannot unmask these fields.
+
+| Category | Examples |
+|---|---|
+| Password inputs | `<input type="password">` |
+| Hidden inputs | `<input type="hidden">` |
+| Sensitive field names | Fields whose `name` or `id` attribute contains `cc`, `card`, `cvv`, `cvc`, `ssn`, or similar patterns |
+| Explicitly flagged elements | Any element with the `data-mp-sensitive` attribute |
+
+## Masking Rules Summary
+
+| Rule | Behaviour |
+|---|---|
+| **Always masked** | Password inputs, `type="hidden"` fields, fields named like `cc`, `cvv`, `ssn` |
+| **Masked by default** | All other visible text content and input values |
+| **Selectively unmasked** | Elements matching `record_unmask_text_selector` or `record_unmask_input_selector` |
+| **Blocked** | Elements matching `record_block_selector` or `record_block_class` — removed entirely from the recording |
+
+## GDPR and Data Retention
+
+<Note>
+  Session recordings are subject to the same data retention settings as the rest of your Mixpanel project. If you configure a 90-day retention window, recordings older than 90 days are automatically deleted. Review your retention policy under **Project Settings → Data Retention** to ensure it aligns with your privacy obligations.
+</Note>
+
+If you need to delete a specific user's recordings to honour a right-to-erasure request, use Mixpanel's [Data Deletion API](https://developer.mixpanel.com/reference/delete-data) with the relevant distinct ID — this removes both event data and associated session recordings for that user.

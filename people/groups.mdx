@@ -1,0 +1,78 @@
+---
+title: "Account-Level Analytics with Mixpanel Groups"
+sidebarTitle: "Groups"
+description: "Use Mixpanel Groups to analyze behavior at the company or account level. Set group properties and associate users with one or more groups."
+---
+
+Mixpanel Groups lets you move beyond individual user analytics and analyze behavior at the account or company level. This is especially powerful for B2B products, where a single subscription is shared across many users. With Groups, you can build company-level funnels, measure feature adoption by account, and filter reports by attributes like plan tier or employee count — without losing the per-user detail you already track.
+
+<Note>
+  Groups is a premium feature. Verify that your Mixpanel plan includes Groups access before implementing the methods below. You can check this in your project's **Plan & Billing** settings.
+</Note>
+
+## set_group()
+
+Use `set_group()` to associate the current user with a group. After you call this method, every subsequent event tracked by this user automatically includes the group key as an event property, making it available for group-level analysis.
+
+```js
+// Associate current user with a company
+mixpanel.set_group('company', 'acme_inc');
+// After this, all events include the group key
+```
+
+<Tip>
+  The group key (e.g. `'company'`) must exactly match the group key configured in your Mixpanel **Project Settings → Group Keys**. If the keys do not match, group data will not be linked correctly in reports.
+</Tip>
+
+## add_group() and remove_group()
+
+A single user can belong to multiple groups simultaneously. Use `add_group()` to append an additional group without replacing existing ones, and `remove_group()` to disassociate a user from a specific group.
+
+```js
+mixpanel.add_group('company', 'second_company');
+mixpanel.remove_group('company', 'acme_inc');
+```
+
+## get_group()
+
+Use `get_group()` to retrieve a group object and set properties directly on the group's profile. Group profiles work similarly to user profiles — they are persistent records visible in Mixpanel's **Group Profiles** view.
+
+```js
+mixpanel.get_group('company', 'acme_inc').set({
+  name: 'Acme Inc',
+  plan: 'Enterprise',
+  employee_count: 500,
+});
+```
+
+### Available group profile methods
+
+Group profile methods mirror the [People API](/people/profile-properties) so you can apply the same patterns you already know:
+
+| Method       | Behavior                                              |
+|--------------|-------------------------------------------------------|
+| `set`        | Create or overwrite a group property                  |
+| `set_once`   | Set a property only if it does not already exist      |
+| `unset`      | Remove a property from the group profile              |
+| `union`      | Add values to a list property, deduplicating entries  |
+| `remove`     | Remove a value from a list property                   |
+| `delete`     | Permanently delete the group profile                  |
+
+## track_with_groups()
+
+Use `track_with_groups()` when you want to attribute a single event to one or more groups without changing the user's currently associated groups. This is useful for actions like closing a deal or creating a workspace, where the group context is relevant only to that specific event.
+
+```js
+mixpanel.track_with_groups('Deal Closed', { value: 10000 }, { company: 'acme_inc' });
+```
+
+The third argument is an object whose keys are group keys and whose values are the group IDs to attach to this event.
+
+## Groups vs. super properties
+
+It can be helpful to understand when to reach for Groups versus [super properties](/tracking/super-properties):
+
+- **Groups** represent multi-user entities that persist independently of any single session — think companies, teams, or workspaces. Group profiles have their own properties and can be queried independently in reports.
+- **Super properties** are per-device global properties that are automatically appended to every event from the current client session. They are best suited for session- or device-level context such as app version, experiment variant, or referral channel.
+
+Use Groups when the entity has multiple members or its own lifecycle. Use super properties when the attribute belongs to the current user's device or session context.

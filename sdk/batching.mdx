@@ -1,0 +1,101 @@
+---
+title: "Mixpanel Event Batching, Queuing, and Flush Control"
+sidebarTitle: "Batching"
+description: "Mixpanel batches events in localStorage before flushing to the API. Learn how the queue works, how to tune flush intervals, and how to stop batching."
+---
+
+Batching improves delivery reliability and reduces the number of HTTP requests your users' browsers make to the Mixpanel API. Instead of sending a separate request for every `track()` call, the SDK accumulates events in a localStorage queue and flushes them together on a regular interval or when the page is about to unload.
+
+## How It Works
+
+When `batch_requests` is enabled (the default), every `track()` call writes the event to a queue stored in `localStorage` rather than sending it immediately. A background timer fires every `batch_flush_interval_ms` milliseconds and sends up to `batch_size` events in a single POST request. The SDK removes events from the queue only after receiving a successful `200` response from the API, so no data is lost if the request fails.
+
+On page hide (the `visibilitychange` event firing with `document.visibilityState === 'hidden'`), the SDK synchronously flushes any remaining queued events via the [`sendBeacon`](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon) API to maximize the chance of delivery before the tab closes.
+
+## Default Behavior
+
+Out of the box, the SDK:
+
+- Flushes the queue **every 5 seconds**
+- Sends up to **50 events per request**
+- Waits up to **90 seconds** for each request to complete before timing out
+- Uses **localStorage** to persist the queue across soft navigations
+
+## Tuning the Batch
+
+Adjust the batching parameters to suit your traffic volume and latency requirements:
+
+```js
+mixpanel.init('TOKEN', {
+  batch_requests: true,
+  batch_size: 100,               // send up to 100 events per request
+  batch_flush_interval_ms: 10000, // flush every 10 seconds
+  batch_request_timeout_ms: 30000, // 30s timeout per request
+});
+```
+
+<Tip>
+  During local development, reduce `batch_flush_interval_ms` to `1000` so events appear in Mixpanel Live View almost immediately — no more wondering whether your `track()` call fired.
+
+  ```js
+  mixpanel.init('TOKEN', { batch_flush_interval_ms: 1000 });
+  ```
+</Tip>
+
+## Disabling Batching
+
+If you need events to be sent the moment they are tracked — for example, in a server-side rendering context or a short-lived script — disable batching entirely:
+
+```js
+mixpanel.init('TOKEN', { batch_requests: false });
+```
+
+With batching disabled, each `track()` call triggers an immediate HTTP request. This increases request volume and reduces resilience to transient network failures, so use it only when truly necessary.
+
+## Manual Flush Control
+
+You can stop and restart the flush interval at runtime without reinitializing the SDK:
+
+```js
+// Stop the automatic flush interval.
+// Events tracked after this call are still queued but will not be sent
+// until you call start_batch_senders() or until the next page load.
+mixpanel.stop_batch_senders();
+
+// Restart the flush interval. The SDK will send any events that
+// accumulated while the interval was stopped.
+mixpanel.start_batch_senders();
+```
+
+This is useful during user logout flows — call `stop_batch_senders()` to prevent any queued events from being attributed to the outgoing user's session, then call `start_batch_senders()` after `mixpanel.reset()` to resume for the next user.
+
+## Page Unload Delivery
+
+The SDK listens for the `visibilitychange` event and flushes pending events via `navigator.sendBeacon()` when the document becomes hidden. `sendBeacon` requests are fire-and-forget from the browser's perspective: they are delivered even after the page has been unloaded, which makes them significantly more reliable than a synchronous XHR in `beforeunload`.
+
+<Info>
+  `sendBeacon` has a per-request size limit (typically 64 KB). If your queue exceeds this limit at unload time, the SDK splits the payload into multiple beacon calls automatically.
+</Info>
+
+## Retry Behavior
+
+The SDK applies retry logic automatically when requests fail:
+
+| Failure condition | SDK behavior |
+|---|---|
+| HTTP `5xx` response | Exponential backoff, events remain in queue |
+| Request timeout | Exponential backoff, events remain in queue |
+| HTTP `413` (payload too large) | Batch is split in half and each half is retried |
+| HTTP `4xx` (except `413`) | Events are discarded — do not retry malformed requests |
+
+<Warning>
+  Events are discarded on `4xx` responses (other than `413`) because retrying them would produce the same error. Double-check your project token and `api_host` configuration if you see a spike in `400` or `401` responses in your network inspector.
+</Warning>
+
+## localStorage Requirement
+
+Batching requires `localStorage` to be available and writable. The SDK detects this at initialization time and falls back to direct (non-batched) requests automatically in environments where `localStorage` is blocked — for example, in third-party iframes in Safari or in Private Browsing mode in some browsers.
+
+<Note>
+  When the SDK falls back to non-batched mode due to a missing `localStorage`, it logs a warning to the console when `debug: true` is set. Monitor for this warning in your QA environment if reliable batching is important to your use case.
+</Note>

@@ -1,0 +1,135 @@
+---
+title: "Mixpanel Autocapture Configuration and Selector Controls"
+sidebarTitle: "Configuration"
+description: "Fine-tune which elements and URLs Mixpanel Autocapture tracks. Block selectors, allow specific elements, capture text content, and set scroll checkpoints."
+---
+
+Autocapture's default settings work out of the box for most applications, but you can pass a configuration object instead of `true` to include or exclude specific interaction types, restrict tracking to certain elements or URLs, and adjust how scroll depth is measured. Every option is optional — omit what you don't need and autocapture applies sensible defaults for the rest.
+
+## Full Configuration Example
+
+Replace `autocapture: true` with an object to take full control:
+
+```js
+mixpanel.init('YOUR_TOKEN', {
+  autocapture: {
+    pageview: 'full-url',           // 'full-url' or 'url-with-path'
+    click: true,                    // track clicks
+    rage_click: true,               // track rage clicks
+    dead_click: true,               // track dead clicks
+    input: true,                    // track input changes
+    submit: true,                   // track form submits
+    scroll: true,                   // track scroll depth
+    page_leave: false,              // page leave events
+    capture_text_content: false,    // capture visible text of clicked elements
+    block_selectors: ['.no-track'],
+    allow_selectors: ['.track-me'],
+    scroll_depth_percent_checkpoints: [25, 50, 75, 100],
+  },
+});
+```
+
+## Enabling and Disabling Event Types
+
+Set any event type key to `false` to stop autocapture from firing that event entirely. For example, to track clicks and scrolls but skip form submissions and input changes:
+
+```js
+mixpanel.init('YOUR_TOKEN', {
+  autocapture: {
+    click: true,
+    scroll: true,
+    submit: false,
+    input: false,
+  },
+});
+```
+
+## CSS Class Controls
+
+You can annotate your HTML elements with special Mixpanel CSS classes to override tracking behavior without touching your JavaScript configuration:
+
+| Class | Effect |
+|---|---|
+| `mp-no-track` | Never track this element or any of its children. Takes precedence over all selector-based rules. |
+| `mp-sensitive` | Never capture text content from this element, even when `capture_text_content` is `true` globally. |
+| `mp-include` | Always capture text content from this element, even when `capture_text_content` is `false` globally. |
+
+<Note>
+  CSS class controls take precedence over `block_selectors` and `allow_selectors`. If an element has both `mp-no-track` and is matched by an `allow_selectors` rule, it will still be excluded from tracking.
+</Note>
+
+## Blocking by URL Regex
+
+Use `block_url_regexes` to prevent autocapture from firing on specific pages. This is useful for admin panels, internal tools, or any route that should never appear in your analytics data:
+
+```js
+mixpanel.init('YOUR_TOKEN', {
+  autocapture: {
+    block_url_regexes: [/\/admin\//],
+  },
+});
+```
+
+<Tip>
+  Combine `block_url_regexes` with `block_selectors` to build a defense-in-depth approach — exclude entire routes _and_ individual sensitive elements at the same time.
+</Tip>
+
+## Restricting Elements with Selectors
+
+Use `block_selectors` to exclude elements matching a CSS selector from all autocapture tracking. Use `allow_selectors` to restrict autocapture to _only_ those matching elements, ignoring everything else:
+
+<CodeGroup>
+```js Block Selectors
+mixpanel.init('YOUR_TOKEN', {
+  autocapture: {
+    block_selectors: ['.internal-tool', '#debug-panel'],
+  },
+});
+```
+
+```js Allow Selectors
+mixpanel.init('YOUR_TOKEN', {
+  autocapture: {
+    allow_selectors: ['.track-me', '[data-analytics]'],
+  },
+});
+```
+</CodeGroup>
+
+## Capturing Text Content
+
+By default, autocapture does **not** record the visible text of clicked elements to protect user privacy. Set `capture_text_content: true` to enable it:
+
+```js
+mixpanel.init('YOUR_TOKEN', {
+  autocapture: {
+    capture_text_content: true,
+  },
+});
+```
+
+When text capture is enabled, you can still redact specific elements by adding the `mp-sensitive` class to them in your HTML. Conversely, use `mp-include` on specific elements to capture their text even when the global option is `false`.
+
+## Scroll Depth Checkpoints
+
+Control which scroll percentages trigger an `$mp_scroll` event using `scroll_depth_percent_checkpoints`. The default checkpoints are 25%, 50%, 75%, and 100%:
+
+```js
+mixpanel.init('YOUR_TOKEN', {
+  autocapture: {
+    scroll_depth_percent_checkpoints: [25, 50, 75, 100],
+  },
+});
+```
+
+<Note>
+  Scroll depth is also attached as a property on `$mp_page_leave` events so you can measure how far a user scrolled during their entire visit, not just at each checkpoint.
+</Note>
+
+## Dead Click Timeout
+
+Dead click detection waits for a configurable window after a click to decide whether any DOM change or navigation occurred. The default timeout is **500 ms**. If your application's UI updates are slower than this, you may see false positives; increase the timeout to compensate.
+
+<Warning>
+  Setting `dead_click` to `true` on applications with many asynchronous UI updates (e.g. data tables that load after network calls) may result in incorrect dead-click attribution until you tune the timeout to match your app's actual response time.
+</Warning>

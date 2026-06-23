@@ -1,0 +1,235 @@
+---
+title: "Mixpanel People API Reference: User Profile Methods"
+sidebarTitle: "People"
+description: "Complete reference for mixpanel.people — set, set_once, increment, append, union, remove, unset, and delete_user to manage Mixpanel user profiles."
+---
+
+All People methods are available via `mixpanel.people.*`. While event tracking captures what users do, People profiles capture who users are — their name, email, subscription tier, lifetime value, and any other attributes you want to segment or filter by in the Mixpanel UI. Every profile method sends an update directly to the Mixpanel People database and takes effect independently of your event stream.
+
+<Note>
+  All `people.*` calls are queued internally until you call `mixpanel.identify()`. Until then, profile updates are held in memory and flushed automatically once an identity is established. Make sure you call `identify()` before expecting profile data to appear in your Mixpanel dashboard.
+</Note>
+
+---
+
+## people.set()
+
+Sets one or more properties on the user's profile. If a property already exists, its value is overwritten. If it doesn't exist, it is created.
+
+### Signature
+
+```ts
+mixpanel.people.set(properties: object, callback?: Function): void
+```
+
+### Parameters
+
+<ParamField path="properties" type="object" required>
+  A plain object of key-value pairs to set on the profile. Use Mixpanel's reserved properties (prefixed with `$`) for fields that appear in standard reports, such as `$name`, `$email`, `$phone`, and `$avatar`.
+</ParamField>
+
+<ParamField path="callback" type="Function">
+  An optional callback invoked after the update is successfully sent to the Mixpanel API.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.people.set({ $name: 'Jane', plan: 'pro' });
+```
+
+<Tip>
+  Always set `$name` and `$email` when they are available. These two reserved properties unlock built-in display features throughout the Mixpanel UI, such as showing a user's name in the People table and in event streams.
+</Tip>
+
+---
+
+## people.set_once()
+
+Sets properties on the user's profile only if they do not already have a value. Existing values are never overwritten, making this method safe for capturing immutable first-touch attributes.
+
+### Signature
+
+```ts
+mixpanel.people.set_once(properties: object, callback?: Function): void
+```
+
+### Parameters
+
+<ParamField path="properties" type="object" required>
+  A plain object of key-value pairs to set only if the property is not already present on the profile.
+</ParamField>
+
+<ParamField path="callback" type="Function">
+  An optional callback invoked after the update is successfully sent.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.people.set_once({ created_at: new Date().toISOString() });
+```
+
+---
+
+## people.increment()
+
+Increments a numeric profile property by a given amount. If the property does not exist, it is initialized to `0` before the increment is applied. You can increment a single property or pass a map to increment multiple properties in one call.
+
+### Signature
+
+```ts
+mixpanel.people.increment(property: string, value?: number): void
+mixpanel.people.increment(properties_map: object): void
+```
+
+### Parameters
+
+<ParamField path="property" type="string">
+  The name of the numeric property to increment.
+</ParamField>
+
+<ParamField path="value" type="number">
+  The amount to add. Defaults to `1` if omitted. Pass a negative number to decrement.
+</ParamField>
+
+<ParamField path="properties_map" type="object">
+  An alternative form: a plain object where each key is a property name and each value is the amount to increment by.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.people.increment('login_count', 1);
+mixpanel.people.increment({ page_views: 1, session_count: 1 });
+```
+
+---
+
+## people.append()
+
+Appends a value to a list property on the user's profile. If the property does not exist, a new list is created containing the value. Duplicate values are allowed.
+
+### Signature
+
+```ts
+mixpanel.people.append(property: string, value: any): void
+```
+
+### Parameters
+
+<ParamField path="property" type="string" required>
+  The name of the list property to append to.
+</ParamField>
+
+<ParamField path="value" type="any" required>
+  The value to add to the end of the list.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.people.append('viewed_pages', '/pricing');
+```
+
+---
+
+## people.union()
+
+Merges an array of values into a list property, adding only values that are not already present. Use `union()` instead of `append()` when you want a deduplicated set.
+
+### Signature
+
+```ts
+mixpanel.people.union(property: string, values: any[]): void
+```
+
+### Parameters
+
+<ParamField path="property" type="string" required>
+  The name of the list property to merge into.
+</ParamField>
+
+<ParamField path="values" type="any[]" required>
+  An array of values to add if they are not already in the list.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.people.union('interests', ['analytics', 'mobile']);
+```
+
+---
+
+## people.remove()
+
+Removes a specific value from a list property. If the value appears multiple times, all occurrences are removed.
+
+### Signature
+
+```ts
+mixpanel.people.remove(property: string, value: any): void
+```
+
+### Parameters
+
+<ParamField path="property" type="string" required>
+  The name of the list property to remove a value from.
+</ParamField>
+
+<ParamField path="value" type="any" required>
+  The value to remove from the list.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.people.remove('interests', 'mobile');
+```
+
+---
+
+## people.unset()
+
+Removes one or more properties from the user's profile entirely. The properties will no longer exist on the profile after this call.
+
+### Signature
+
+```ts
+mixpanel.people.unset(properties: string[]): void
+```
+
+### Parameters
+
+<ParamField path="properties" type="string[]" required>
+  An array of property names to remove from the profile.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.people.unset(['legacy_plan', 'old_id']);
+```
+
+---
+
+## people.delete_user()
+
+Permanently deletes the current user's People profile from Mixpanel. This action cannot be undone and does not affect the event data associated with the user's `distinct_id`.
+
+### Signature
+
+```ts
+mixpanel.people.delete_user(): void
+```
+
+### Example
+
+```js
+mixpanel.people.delete_user();
+```
+
+<Warning>
+  `delete_user()` is **permanent and cannot be undone**. The user's profile and all associated People data will be removed from Mixpanel immediately. Their historical events are not affected, but you will no longer be able to segment or filter by People properties for this user. Use this method only when you are certain — for example, to fulfill a GDPR right-to-erasure request.
+</Warning>

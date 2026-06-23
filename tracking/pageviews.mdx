@@ -1,0 +1,99 @@
+---
+title: "Pageview Tracking: Automatic and Manual Configuration"
+sidebarTitle: "Pageviews"
+description: "Track page visits automatically on every navigation, or call track_pageview() manually for SPAs. Covers all URL granularity options and defaults."
+---
+
+Pageview tracking tells you which pages and routes users visit, how often they return to them, and where they drop off. Mixpanel gives you two ways to capture this data: an automatic mode that fires on every URL change with zero extra code, and a manual mode that gives you full control over when and what is recorded — ideal for single-page applications and custom routing logic.
+
+## Automatic Pageview Tracking
+
+Pass the `track_pageview` option to `mixpanel.init()` to enable automatic tracking. Mixpanel will fire a `$mp_web_page_view` event on the initial page load and on every subsequent URL change detected by the browser's History API.
+
+```js
+mixpanel.init('YOUR_TOKEN', {
+  track_pageview: true,
+});
+// Options: true (or 'full-url'), 'url-with-path', 'url-with-path-and-query-string'
+```
+
+### track_pageview Option Values
+
+The `track_pageview` init option accepts a boolean or one of three string values that control how much of the URL is recorded with each pageview event. Choose the value that matches how granular you want your URL data to be.
+
+| Value | What is recorded | Hash included | Query string included |
+|---|---|---|---|
+| `true` / `'full-url'` | The complete URL | ✅ | ✅ |
+| `'url-with-path-and-query-string'` | Path + query string | ❌ | ✅ |
+| `'url-with-path'` | Path only | ❌ | ❌ |
+
+<Tip>
+  For single-page applications, use `'url-with-path'` to avoid recording UTM parameters or other query string changes as separate pageviews. This prevents your funnel data from being inflated when users arrive from ad campaigns.
+</Tip>
+
+## Manual Pageview Tracking
+
+If you need precise control — for example, only recording a pageview after an async data fetch completes, or after a modal fully opens — call `mixpanel.track_pageview()` directly. You can pass any custom properties as an object argument; they will be merged with the default properties Mixpanel collects automatically.
+
+<Tabs>
+  <Tab title="React Router">
+    ```js
+    import { useLocation } from 'react-router-dom';
+    import { useEffect } from 'react';
+
+    function PageviewTracker() {
+      const location = useLocation();
+
+      useEffect(() => {
+        mixpanel.track_pageview({ page: location.pathname });
+      }, [location]);
+
+      return null;
+    }
+    ```
+  </Tab>
+  <Tab title="Next.js App Router">
+    ```js
+    'use client';
+    import { usePathname } from 'next/navigation';
+    import { useEffect } from 'react';
+
+    export function PageviewTracker() {
+      const pathname = usePathname();
+
+      useEffect(() => {
+        mixpanel.track_pageview({ page: pathname });
+      }, [pathname]);
+
+      return null;
+    }
+    ```
+  </Tab>
+  <Tab title="Vue Router">
+    ```js
+    router.afterEach((to) => {
+      mixpanel.track_pageview({ page: to.path });
+    });
+    ```
+  </Tab>
+</Tabs>
+
+## Default Properties on track_pageview()
+
+Every `track_pageview()` call — whether triggered automatically or manually — includes the following properties automatically. You can override any of them by passing values in the properties argument.
+
+| Property | Description |
+|---|---|
+| `current_page_title` | The value of `document.title` at the time of the call |
+| `current_domain` | The hostname, e.g. `app.example.com` |
+| `current_url_path` | The path portion of the URL, e.g. `/dashboard` |
+| `current_url_protocol` | `https:` or `http:` |
+| `current_url_search` | The query string, e.g. `?ref=email` |
+
+<Info>
+  `track_pageview()` fires the reserved event name `$mp_web_page_view`. You can filter and analyze it in Mixpanel the same way you would any custom event.
+</Info>
+
+<Note>
+  When `track_pageview` is enabled in `init()`, Mixpanel listens to the browser's `popstate` and `hashchange` events as well as patches `history.pushState` and `history.replaceState`. If your framework bypasses the History API in an unusual way, manual tracking gives you a reliable fallback.
+</Note>

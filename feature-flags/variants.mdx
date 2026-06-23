@@ -1,0 +1,132 @@
+---
+title: "Feature Flag Variants: Experiment Data and SDK APIs"
+sidebarTitle: "Variants"
+description: "Use get_variant(), get_all_variants(), and is_enabled() to read flag values, experiment IDs, and variant source metadata from Mixpanel."
+---
+
+Every flag evaluation in Mixpanel returns a **variant object** — a structured record that tells you not just which value a user should see, but also which experiment the flag belongs to, whether that experiment is currently active, and where the variant data came from. Understanding this model helps you build more reliable feature rollouts and debug targeting issues without guesswork.
+
+## Variant Object Shape
+
+When you call any method that returns a full variant, you receive an object with the following fields:
+
+```ts
+interface Variant {
+  key: string;
+  value: boolean | string | number;
+  experiment_id: number | null;
+  is_experiment_active: boolean;
+  is_qa_tester: boolean;
+  variant_source: 'network' | 'persistence' | 'fallback';
+}
+```
+
+| Field | Description |
+|---|---|
+| `key` | The variant name as defined in your Mixpanel experiment (e.g. `"control"`, `"treatment"`). |
+| `value` | The value associated with this variant. Can be a boolean, string, or number. |
+| `experiment_id` | The numeric ID of the linked experiment, if any. `null` when no experiment is linked. |
+| `is_experiment_active` | Whether the experiment is currently running. |
+| `is_qa_tester` | Whether the current user is in a QA testing override. |
+| `variant_source` | Where the variant data originated: `"network"`, `"persistence"`, or `"fallback"`. |
+
+## get_variant() — Full Variant Object (Async)
+
+Use `get_variant()` when you need more than just the value — for example, when you want to log the experiment ID or check whether the user is a QA tester. The method returns a Promise that resolves once a network-fresh value is available. The second argument is the fallback variant returned if the flag can't be resolved.
+
+```js
+const variant = await mixpanel.flags.get_variant('checkout-flow', { value: false });
+console.log(variant.key);   // 'treatment'
+console.log(variant.value); // 'new_design'
+```
+
+## get_variant_sync() — Full Variant Object (Sync)
+
+Use `get_variant_sync()` when you need an immediate, synchronous result. If flags have not yet loaded, the fallback value is returned rather than waiting for the network.
+
+```js
+const variant = mixpanel.flags.get_variant_sync('checkout-flow', { value: false });
+console.log(variant.key);          // 'control' (or fallback if not loaded)
+console.log(variant.variant_source); // 'network' | 'persistence' | 'fallback'
+```
+
+## get_variant_value() — Scalar Value (Async)
+
+Use `get_variant_value()` when you only need the scalar value of a variant and don't need the full variant object. This is a convenience wrapper around `get_variant()` that resolves to `variant.value` directly.
+
+```js
+const value = await mixpanel.flags.get_variant_value('new-checkout', false);
+if (value === 'variant_a') {
+  showVariantA();
+}
+```
+
+## get_variant_value_sync() — Scalar Value (Sync)
+
+Use `get_variant_value_sync()` for an immediate scalar result. The second argument is the fallback returned when flags have not yet finished loading.
+
+```js
+const value = mixpanel.flags.get_variant_value_sync('new-checkout', false);
+if (value === true) {
+  showNewCheckout();
+}
+```
+
+<Note>
+  Sync methods (`get_variant_sync`, `get_variant_value_sync`, `is_enabled_sync`) return the fallback value if flags haven't finished loading. Always prefer async variants in critical rendering paths.
+</Note>
+
+## get_all_variants() — Every Flag at Once
+
+Use `get_all_variants()` to retrieve all currently evaluated flags in a single call. The method returns a `Map` where each key is a flag name and each value is a variant object.
+
+```js
+const allVariants = await mixpanel.flags.get_all_variants();
+allVariants.forEach((variant, flagKey) => {
+  console.log(flagKey, variant.value);
+});
+```
+
+<Tip>
+  `get_all_variants()` is useful for seeding a local flag store at app startup so you can call sync methods everywhere else without worrying about network timing.
+</Tip>
+
+## is_enabled() / is_enabled_sync() — Boolean Flags
+
+For flags that represent simple on/off decisions, `is_enabled()` and `is_enabled_sync()` provide a cleaner API than reading the `value` field directly. Both return `true` if the flag's value is truthy.
+
+<CodeGroup>
+
+```js Async
+const enabled = await mixpanel.flags.is_enabled('dark-mode');
+```
+
+```js Sync
+const enabled = mixpanel.flags.is_enabled_sync('dark-mode', false);
+```
+
+</CodeGroup>
+
+## are_flags_ready() — Check Load State
+
+Call `are_flags_ready()` to determine whether it is safe to use sync methods. This is a synchronous, instant check — it does not trigger a network request.
+
+```js
+if (mixpanel.flags.are_flags_ready()) {
+  // safe to call sync methods
+}
+```
+
+## Persistence Policies
+
+The `variantLookupPolicy` option in your `init` configuration controls how flags are fetched and cached:
+
+| Policy | Behavior |
+|---|---|
+| `networkOnly` | Always fetch from the network. Cached values are never used. |
+| `networkFirst` | Fetch from the network first; fall back to the local cache if the request fails. |
+| `persistenceUntilNetworkSuccess` | Serve the cached value immediately, then silently replace it once the network request succeeds. |
+
+<Info>
+  `persistenceUntilNetworkSuccess` offers the best performance for most apps: users never wait for a network round-trip, and flag values are updated silently in the background.
+</Info>

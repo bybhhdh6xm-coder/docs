@@ -1,0 +1,130 @@
+---
+title: "Install the Mixpanel JavaScript SDK: npm, yarn, pnpm & CDN"
+sidebarTitle: "Installation"
+description: "Add mixpanel-browser to your JavaScript or TypeScript project using npm, yarn, pnpm, or a CDN script tag — with TypeScript types and framework guides."
+---
+
+`mixpanel-browser` is Mixpanel's official JavaScript SDK for browser environments. It works with any modern build tool — Vite, webpack, Rollup, Parcel, and others — and ships with built-in TypeScript type definitions via the community-maintained `@types/mixpanel-browser` package.
+
+## Install the package
+
+Choose the installation method that matches your project setup.
+
+<Tabs>
+  <Tab title="npm">
+    ```bash
+    npm install mixpanel-browser
+    ```
+  </Tab>
+  <Tab title="yarn">
+    ```bash
+    yarn add mixpanel-browser
+    ```
+  </Tab>
+  <Tab title="pnpm">
+    ```bash
+    pnpm add mixpanel-browser
+    ```
+  </Tab>
+  <Tab title="CDN">
+    If you are not using a bundler, load the SDK directly from Mixpanel's CDN by adding the following script tag to your HTML `<head>`:
+
+    ```html
+    <script src="https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js"></script>
+    ```
+
+    The SDK is then available globally as `mixpanel`.
+  </Tab>
+</Tabs>
+
+## TypeScript types
+
+If you are using TypeScript, install the community type definitions as a dev dependency:
+
+```bash
+npm install --save-dev @types/mixpanel-browser
+```
+
+The types cover all public SDK methods and option interfaces, giving you full autocomplete and compile-time safety.
+
+## Framework-specific notes
+
+### React
+
+Import and initialize the SDK once in your application entry point (`main.tsx` or `index.tsx`), before you render the root component:
+
+```tsx
+// main.tsx
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import mixpanel from 'mixpanel-browser';
+import App from './App';
+
+mixpanel.init('YOUR_PROJECT_TOKEN', { track_pageview: true });
+
+ReactDOM.createRoot(document.getElementById('root')!).render(<App />);
+```
+
+### Next.js
+
+Because `mixpanel-browser` requires access to browser APIs, you must initialize it inside a **Client Component** or inside a `useEffect` hook to avoid errors during server-side rendering:
+
+```tsx
+'use client';
+
+import { useEffect } from 'react';
+import mixpanel from 'mixpanel-browser';
+
+export default function MixpanelProvider({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    mixpanel.init('YOUR_PROJECT_TOKEN', { track_pageview: true });
+  }, []);
+
+  return <>{children}</>;
+}
+```
+
+Add `<MixpanelProvider>` near the root of your layout so the SDK is available throughout your application.
+
+### Vue
+
+Call `mixpanel.init()` in `main.js` before mounting the Vue app:
+
+```js
+// main.js
+import { createApp } from 'vue';
+import mixpanel from 'mixpanel-browser';
+import App from './App.vue';
+
+mixpanel.init('YOUR_PROJECT_TOKEN', { track_pageview: true });
+
+createApp(App).mount('#app');
+```
+
+## Initialize the SDK
+
+Here is a minimal initialization example with the most commonly used options:
+
+```js
+import mixpanel from 'mixpanel-browser';
+
+mixpanel.init('YOUR_PROJECT_TOKEN', {
+  debug: false,
+  track_pageview: true,
+  persistence: 'localStorage',
+});
+```
+
+| Option | Type | Description |
+|---|---|---|
+| `debug` | `boolean` | Logs every event to the browser console. Set to `true` during development. |
+| `track_pageview` | `boolean` | Automatically fires a `$mp_web_page_view` event on each page navigation. |
+| `persistence` | `"localStorage"` \| `"cookie"` | Where Mixpanel stores the anonymous user ID and super properties. Defaults to `"cookie"`. |
+
+<Note>
+  Your project token is a **public identifier** — it is safe to commit to source control and ship in client-side bundles. Never use your project secret on the client side.
+</Note>
+
+<Info>
+  The SDK exposes many more configuration options, including API host overrides, batch sending, session replay settings, and more. See the [SDK Config Reference](/sdk/config-reference) for the full list.
+</Info>

@@ -1,0 +1,68 @@
+---
+title: "Autocapture: Automatic Web Event Tracking in Mixpanel"
+sidebarTitle: "Overview"
+description: "Enable Mixpanel Autocapture to automatically track clicks, form submits, rage clicks, dead clicks, scroll depth, and pageviews with no extra code."
+---
+
+Mixpanel Autocapture lets you collect rich behavioral data from your web application without writing a single manual `track()` call. Once enabled, the SDK watches for user interactions — clicks, form submissions, scrolling, and more — and automatically sends structured events to Mixpanel with a full set of contextual properties attached.
+
+## Enable Autocapture
+
+Pass `autocapture: true` inside your `mixpanel.init()` options to turn on all default event types:
+
+```js
+mixpanel.init('YOUR_TOKEN', {
+  autocapture: true,
+});
+```
+
+## What Gets Captured
+
+When autocapture is active, Mixpanel fires the following events automatically:
+
+| Event | Description |
+|---|---|
+| `$mp_click` | Every click on an interactive element (buttons, links, inputs) |
+| `$mp_rage_click` | Multiple rapid clicks detected in the same area — often a sign of user frustration |
+| `$mp_dead_click` | A click that produces no DOM mutation or navigation change |
+| `$mp_submit` | Form submission events |
+| `$mp_input_change` | Changes to input fields (values are masked by default) |
+| `$mp_scroll` | Scroll depth checkpoints reached during a session |
+| `$mp_page_leave` | Fires when a user leaves the page, including the final scroll depth at exit |
+| Pageview | Tracked via `track_pageview` on each navigation |
+
+## Properties Captured on Click Events
+
+Every `$mp_click` event includes a rich set of properties so you can understand exactly which element was interacted with and where on the page it appeared:
+
+| Property | Description |
+|---|---|
+| `$tag_name` | The HTML tag of the clicked element (e.g. `button`, `a`) |
+| `$classes` | CSS classes applied to the element |
+| `$id` | The element's `id` attribute |
+| `$el_text` | Visible text content of the element (when text capture is enabled) |
+| `$host` | The hostname of the page |
+| `$pathname` | The URL path of the page |
+| `clientX` | Horizontal pixel position of the click |
+| `clientY` | Vertical pixel position of the click |
+| `$viewportHeight` | Height of the browser viewport in pixels |
+| `$viewportWidth` | Width of the browser viewport in pixels |
+
+## Opting Elements Out of Tracking
+
+You can control which elements autocapture monitors using CSS classes directly in your markup:
+
+- Add `mp-no-track` to any element to prevent it — and all of its children — from ever being tracked.
+- Add `mp-sensitive` to any element to ensure its text content is never captured.
+
+<Note>
+  Autocapture respects `mp-no-track` and `mp-sensitive` CSS classes globally. You do not need any JavaScript changes — just add the class to your HTML element.
+</Note>
+
+## Next Steps
+
+<CardGroup cols={1}>
+  <Card title="Configure Autocapture" href="/autocapture/configuration" icon="sliders">
+    Fine-tune which elements and URLs are tracked, set scroll checkpoints, and control text capture behavior.
+  </Card>
+</CardGroup>

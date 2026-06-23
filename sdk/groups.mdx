@@ -1,0 +1,206 @@
+---
+title: "Mixpanel Groups API Reference: Account-Level Analytics"
+sidebarTitle: "Groups"
+description: "API reference for mixpanel.set_group(), add_group(), remove_group(), get_group(), and track_with_groups() — Mixpanel's account-level analytics methods."
+---
+
+Groups allow you to link individual users to accounts, companies, teams, or any other multi-user entity. Once you associate a user with a group, you can analyze behavior at the account level — for example, tracking how many organizations completed onboarding, or filtering a funnel to show only enterprise-tier companies. Groups are a Mixpanel add-on; make sure Group Analytics is enabled for your project before using these methods.
+
+<Info>
+  Every `group_key` you use in code must first be configured in your Mixpanel dashboard under **Project Settings → Group Keys**. Using an unregistered group key causes events to be dropped silently.
+</Info>
+
+---
+
+## mixpanel.set_group()
+
+Associates the current user with a single group. If the user was previously associated with a different group under the same `group_key`, that association is replaced.
+
+### Signature
+
+```ts
+mixpanel.set_group(group_key: string, group_id: string | number, callback?: Function): void
+```
+
+### Parameters
+
+<ParamField path="group_key" type="string" required>
+  The type of group — for example, `"company"`, `"workspace"`, or `"team"`. Must match a key registered in Project Settings.
+</ParamField>
+
+<ParamField path="group_id" type="string | number" required>
+  The unique identifier for the specific group (e.g., a company slug or database ID).
+</ParamField>
+
+<ParamField path="callback" type="Function">
+  An optional callback invoked after the update is sent to the Mixpanel API.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.set_group('company', 'acme_corp');
+```
+
+---
+
+## mixpanel.add_group()
+
+Adds a group to the user's existing list of group associations under a given `group_key` without removing any current associations. Use this when a user can belong to multiple groups simultaneously (e.g., a contractor working with several clients).
+
+### Signature
+
+```ts
+mixpanel.add_group(group_key: string, group_id: string | number, callback?: Function): void
+```
+
+### Parameters
+
+<ParamField path="group_key" type="string" required>
+  The type of group to add the user to.
+</ParamField>
+
+<ParamField path="group_id" type="string | number" required>
+  The identifier of the group to add.
+</ParamField>
+
+<ParamField path="callback" type="Function">
+  An optional callback invoked after the update is sent.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.add_group('company', 'second_org');
+```
+
+---
+
+## mixpanel.remove_group()
+
+Removes a specific group from the user's list of group associations under a given `group_key`. Other associations under the same or different group keys are not affected.
+
+### Signature
+
+```ts
+mixpanel.remove_group(group_key: string, group_id: string | number, callback?: Function): void
+```
+
+### Parameters
+
+<ParamField path="group_key" type="string" required>
+  The type of group to remove the user from.
+</ParamField>
+
+<ParamField path="group_id" type="string | number" required>
+  The identifier of the group to remove.
+</ParamField>
+
+<ParamField path="callback" type="Function">
+  An optional callback invoked after the update is sent.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.remove_group('company', 'acme_corp');
+```
+
+---
+
+## mixpanel.get_group()
+
+Returns a `MixpanelGroup` object that exposes methods for reading and updating the group's profile. Use this to set properties on the group itself — analogous to how `mixpanel.people.*` manages user profiles.
+
+### Signature
+
+```ts
+mixpanel.get_group(group_key: string, group_id: string | number): MixpanelGroup
+```
+
+### Parameters
+
+<ParamField path="group_key" type="string" required>
+  The type of group to retrieve.
+</ParamField>
+
+<ParamField path="group_id" type="string | number" required>
+  The identifier of the specific group to retrieve.
+</ParamField>
+
+### MixpanelGroup methods
+
+The returned `MixpanelGroup` instance exposes the following methods, which work identically to their `people.*` counterparts:
+
+| Method | Description |
+|---|---|
+| `set(properties)` | Sets one or more properties on the group profile, overwriting any existing values. |
+| `set_once(properties)` | Sets properties only if they are not already present on the group profile. |
+| `unset(property)` | Removes a property from the group profile. |
+| `union(property, values[])` | Merges an array of values into a list property, deduplicating as it goes. |
+| `delete()` | Permanently deletes the group profile. This action cannot be undone. |
+
+### Example
+
+```js
+const group = mixpanel.get_group('company', 'acme_corp');
+
+group.set({ name: 'Acme Corp', plan: 'Enterprise' });
+group.set_once({ founded: 2010 });
+group.unset('old_property');
+group.union('tags', ['fintech']);
+group.delete(); // permanently delete the group profile
+```
+
+<Warning>
+  Calling `group.delete()` permanently removes the group profile and all its properties from Mixpanel. Events that reference the group's `group_id` are not affected, but you will no longer be able to segment by group profile properties. This action cannot be undone.
+</Warning>
+
+---
+
+## mixpanel.track_with_groups()
+
+Fires an event and explicitly associates it with one or more groups at tracking time. This is useful when the event should be attributed to specific groups regardless of which groups the current user belongs to — for example, logging an account-level milestone like a contract renewal.
+
+### Signature
+
+```ts
+mixpanel.track_with_groups(
+  event_name: string,
+  properties: object,
+  groups: object,
+  callback?: Function
+): void
+```
+
+### Parameters
+
+<ParamField path="event_name" type="string" required>
+  The name of the event to track.
+</ParamField>
+
+<ParamField path="properties" type="object" required>
+  A plain object of event properties. Pass an empty object (`{}`) if you have no additional properties to send.
+</ParamField>
+
+<ParamField path="groups" type="object" required>
+  An object mapping each `group_key` to the `group_id` (or array of `group_id`s) you want to associate with this event. Each key must be registered in Project Settings.
+</ParamField>
+
+<ParamField path="callback" type="Function">
+  An optional callback invoked after the event is sent to the Mixpanel API.
+</ParamField>
+
+### Example
+
+```js
+mixpanel.track_with_groups(
+  'Deal Closed',
+  { value: 50000 },
+  { company: 'acme_corp' }
+);
+```
+
+<Tip>
+  Use `track_with_groups()` when you need to associate a single event with a group that the current user may not be a member of — for example, an admin triggering an action on behalf of another organization. For events that should always carry the user's own group memberships, prefer setting groups via `set_group()` and using the standard `track()` method instead.
+</Tip>
